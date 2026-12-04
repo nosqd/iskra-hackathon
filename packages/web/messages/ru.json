@@ -183,5 +183,13 @@
   "ops_production_question": "Завершить выпуск и зарезервировать товар для заказа?",
   "ops_finish_production": "Завершить выпуск",
   "ops_due_required": "Согласуйте срок перед подтверждением заказа с дефицитом.",
-  "ops_production_running": "Нельзя отменить заказ, пока задание в работе."
+  "ops_production_running": "Нельзя отменить заказ, пока задание в работе.",
+  "overview_new_orders": "Новые заказы",
+  "overview_in_progress_orders": "В работе",
+  "overview_ready_orders": "Готовы к выдаче",
+  "overview_completed_orders": "Выданы",
+  "overview_loading": "Загружаем обзор",
+  "overview_failed": "Не удалось загрузить обзор",
+  "overview_stale": "Не удалось обновить обзор. Показаны последние загруженные данные.",
+  "overview_no_shortages": "Активных дефицитов нет"
 }
