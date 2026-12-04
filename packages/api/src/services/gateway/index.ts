@@ -9,7 +9,16 @@ import { routes } from "./routes.js";
 export const gatewayService = {
   name: "gateway",
   mixins: [ApiGateway],
-  dependencies: ["installation", "health", "session", "catalog", "inventory", "orders"],
+  dependencies: [
+    "installation",
+    "health",
+    "session",
+    "catalog",
+    "inventory",
+    "orders",
+    "employees",
+    "customerAccounts",
+  ],
   settings: {
     ip: env.HOST,
     port: env.PORT,

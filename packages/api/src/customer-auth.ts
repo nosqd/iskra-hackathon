@@ -1,7 +1,12 @@
 import { createHmac } from "node:crypto";
-import { customerSessionSchema, telegramAuthResponseSchema } from "@iskra/shared";
+import {
+  customerAuthResponseSchema,
+  customerSessionSchema,
+  telegramAuthResponseSchema,
+} from "@iskra/shared";
 import { errors as jwtErrors, jwtVerify, SignJWT } from "jose";
 import { Errors } from "moleculer";
+import { CustomerAccountModel } from "./models/customer-account.js";
 import { env } from "./env.js";
 
 const tokenType = "iskra-customer+jwt";
@@ -12,9 +17,20 @@ const signingKey = createHmac("sha256", env.JWT_SECRET)
   .digest();
 
 export async function issueCustomerSession(customerId: string, telegramUserId: string) {
+  return telegramAuthResponseSchema.parse(await issue(customerId, { telegramUserId }));
+}
+
+export function issueAccountSession(customerId: string, accountVersion: number) {
+  return issue(customerId, { accountVersion });
+}
+
+async function issue(
+  customerId: string,
+  identity: { telegramUserId: string } | { accountVersion: number },
+) {
   const issuedAt = Math.floor(Date.now() / 1000);
   const expiresAt = issuedAt + lifetimeSeconds;
-  const accessToken = await new SignJWT({ telegramUserId })
+  const accessToken = await new SignJWT(identity)
     .setProtectedHeader({ alg: "HS256", typ: tokenType })
     .setSubject(customerId)
     .setIssuer(env.JWT_ISSUER)
@@ -22,8 +38,12 @@ export async function issueCustomerSession(customerId: string, telegramUserId: s
     .setIssuedAt(issuedAt)
     .setExpirationTime(expiresAt)
     .sign(signingKey);
-  return telegramAuthResponseSchema.parse({
-    session: { customerId, telegramUserId, expiresAt: new Date(expiresAt * 1000).toISOString() },
+  return customerAuthResponseSchema.parse({
+    session: {
+      customerId,
+      ...("telegramUserId" in identity && identity),
+      expiresAt: new Date(expiresAt * 1000).toISOString(),
+    },
     accessToken,
   });
 }
@@ -37,14 +57,24 @@ export async function authenticateCustomer(authorization: string | undefined) {
       audience,
       typ: tokenType,
       algorithms: ["HS256"],
-      requiredClaims: ["sub", "exp", "telegramUserId"],
+      requiredClaims: ["sub", "exp"],
     });
     const parsed = customerSessionSchema.safeParse({
       customerId: payload.sub,
-      telegramUserId: payload.telegramUserId,
+      ...(payload.telegramUserId !== undefined && { telegramUserId: payload.telegramUserId }),
       expiresAt: new Date(Number(payload.exp) * 1000).toISOString(),
     });
-    return parsed.success ? parsed.data : null;
+    if (!parsed.success) return null;
+    if (parsed.data.telegramUserId) return parsed.data;
+    if (
+      typeof payload.accountVersion !== "number" ||
+      !(await CustomerAccountModel.exists({
+        customerId: parsed.data.customerId,
+        sessionVersion: payload.accountVersion,
+      }))
+    )
+      return null;
+    return parsed.data;
   } catch (error) {
     if (error instanceof jwtErrors.JOSEError) return null;
     throw error;
@@ -57,4 +87,11 @@ export function requireCustomer(value: unknown) {
     throw new Errors.MoleculerClientError("Customer session required", 401, "UNAUTHORIZED");
   }
   return parsed.data;
+}
+
+export function requireWebCustomer(value: unknown) {
+  const session = requireCustomer(value);
+  if (session.telegramUserId)
+    throw new Errors.MoleculerClientError("Account login required", 403, "FORBIDDEN");
+  return session;
 }

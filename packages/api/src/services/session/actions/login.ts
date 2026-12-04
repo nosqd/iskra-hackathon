@@ -16,7 +16,7 @@ export const login = {
     const { subject, password } = ctx.params;
     const account = await AccountModel.findOne({ subject }).select("+passwordHash").lean().exec();
     const matches = await verifyPassword(password, account?.passwordHash);
-    if (!account || !matches) {
+    if (!account || account.disabled || !matches) {
       throw new Errors.MoleculerClientError("Invalid credentials", 401, "UNAUTHORIZED");
     }
 
@@ -26,6 +26,7 @@ export const login = {
         subject: account.subject,
         role: account.role,
       }),
+      account.sessionVersion ?? 0,
     );
   },
 } satisfies ActionSchema;

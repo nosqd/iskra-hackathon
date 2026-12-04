@@ -107,6 +107,9 @@ export class Order {
   @prop({ type: () => String, required: true, enum: orderSourceSchema.options })
   public source!: OrderSource;
 
+  @prop({ type: () => Boolean })
+  public accountOrder?: boolean;
+
   @prop({ type: () => Schema.Types.ObjectId, required: true })
   public customerId!: Types.ObjectId;
 

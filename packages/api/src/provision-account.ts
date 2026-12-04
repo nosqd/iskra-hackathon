@@ -2,6 +2,7 @@ import { employeeLoginRequestSchema, employeeRoleSchema } from "@iskra/shared";
 import mongoose from "mongoose";
 import { env, readAccountProvisioningEnv } from "./env.js";
 import { AccountModel } from "./models/account.js";
+import { assertAnotherAdmin, withEmployeeWrite } from "./services/employees/write-lock.js";
 import { hashPassword } from "./password.js";
 
 const provisioningSchema = employeeLoginRequestSchema.extend({
@@ -24,7 +25,20 @@ if (!account.success) {
     const passwordHash = await hashPassword(password);
     await mongoose.connect(env.MONGODB_URI, { serverSelectionTimeoutMS: 5_000, autoIndex: false });
     await AccountModel.createIndexes();
-    await AccountModel.updateOne({ subject }, { $set: { role, passwordHash } }, { upsert: true });
+    await withEmployeeWrite(async (session) => {
+      const target = await AccountModel.findOne({ subject }).session(session);
+      if (target?.role === "admin" && !target.disabled && role !== "admin") {
+        await assertAnotherAdmin(target.id, session);
+      }
+      await AccountModel.updateOne(
+        { subject },
+        {
+          $set: { role, passwordHash, sessionsInvalidatedAt: new Date() },
+          $inc: { sessionVersion: 1 },
+        },
+        { upsert: true, session },
+      );
+    });
     console.log("Employee account saved.");
   } catch {
     console.error("Could not save the employee account. Check MongoDB settings and access.");

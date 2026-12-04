@@ -81,7 +81,28 @@ const s3UploadOrigin = makeValidator<string>((value) => {
   return parsed.origin;
 });
 
+const googleRedirectUri = makeValidator<string>((value) => {
+  if (!value) return value;
+  const parsed = new URL(value);
+  const local = ["127.0.0.1", "localhost"].includes(parsed.hostname);
+  if (
+    !(parsed.protocol === "https:" || (local && parsed.protocol === "http:")) ||
+    parsed.pathname !== "/account/google" ||
+    parsed.username ||
+    parsed.password ||
+    parsed.search ||
+    parsed.hash
+  ) {
+    throw new Error("Expected an HTTPS /account/google callback or a loopback HTTP callback");
+  }
+  return value;
+});
+
 const config = cleanEnv(process.env, {
+  GOOGLE_LOGIN_ENABLED: bool({ default: false }),
+  GOOGLE_CLIENT_ID: str({ default: "" }),
+  GOOGLE_CLIENT_SECRET: str({ default: "" }),
+  GOOGLE_REDIRECT_URI: googleRedirectUri({ default: "" }),
   S3_UPLOAD_ORIGIN: s3UploadOrigin({ default: "" }),
   S3_ENDPOINT: str({ default: "" }),
   S3_BUCKET: str({ default: "" }),
@@ -105,6 +126,11 @@ const config = cleanEnv(process.env, {
   TELEGRAM_STORE_URL: telegramStoreUrl({ default: "" }),
   TELEGRAM_STATUS_USER_ID: telegramUserId({ default: undefined }),
 });
+
+const google = [config.GOOGLE_CLIENT_ID, config.GOOGLE_CLIENT_SECRET, config.GOOGLE_REDIRECT_URI];
+if (config.GOOGLE_LOGIN_ENABLED && !google.every(Boolean)) {
+  throw new Error("Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI together");
+}
 
 export const env = {
   ...config,

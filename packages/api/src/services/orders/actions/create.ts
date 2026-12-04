@@ -60,12 +60,13 @@ export const create = {
     const actor = ctx.meta.user ? requireAccess(ctx.meta.user, "orders:create") : null;
     const customerSession = ctx.meta.customer ? requireCustomer(ctx.meta.customer) : null;
     if (actor) requireModule("sales");
-    else requireModule(customerSession ? "telegramMiniApp" : "storefront", "public");
-    const source = actor ? "CRM" : customerSession ? "TELEGRAM" : "WEB";
+    else
+      requireModule(customerSession?.telegramUserId ? "telegramMiniApp" : "storefront", "public");
+    const source = actor ? "CRM" : customerSession?.telegramUserId ? "TELEGRAM" : "WEB";
     const scope = actor
       ? `CRM:${actor.id}`
       : customerSession
-        ? `TELEGRAM:${customerSession.customerId}`
+        ? `${customerSession.telegramUserId ? "TELEGRAM" : "ACCOUNT"}:${customerSession.customerId}`
         : "WEB";
     const hashes = requestHashes(ctx.params);
     const previous = await replay(scope, key.data, hashes);
@@ -96,7 +97,9 @@ export const create = {
         const customer = customerSession
           ? await CustomerModel.findOne({
               _id: customerSession.customerId,
-              telegramUserId: customerSession.telegramUserId,
+              ...(customerSession.telegramUserId && {
+                telegramUserId: customerSession.telegramUserId,
+              }),
             })
               .session(session)
               .exec()
@@ -108,6 +111,7 @@ export const create = {
         const order = await new OrderModel({
           number: `ISK-${randomUUID()}`,
           source,
+          ...(customerSession && !customerSession.telegramUserId && { accountOrder: true }),
           customerId: customer._id,
           contact,
           items,

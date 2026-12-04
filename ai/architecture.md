@@ -105,3 +105,28 @@ Use the same procedure to enable modules again.
   links keep working. Managers can create orders using the authenticated catalog. Confirmation
   stops at `CONFIRMED` with unchecked stock. When stock is enabled again, a manager can check
   availability and continue the order through the usual workflow.
+
+## Employee and customer accounts
+
+Workspace employee management uses the existing role matrix and the `employees:manage`
+permission. Employee writes share a MongoDB transaction lock so concurrent role changes and
+blocks cannot remove the last active administrator. Password resets and blocks revoke local
+sessions. Role checks read the current database role. Account audit records contain actor,
+target and changed fields, with no passwords or tokens.
+
+Store accounts use a separate credential collection linked to a Customer record. Local account
+identity is a unique username and password. Registration and recovery issue a one-time recovery
+code, stored as a hash. Google can create a Store account or be linked explicitly from a signed-in
+Store account. Google-only accounts recover through Google. Iskra identifies Google users by the
+verified provider subject. Email addresses do not link accounts or import orders.
+
+Google sign-in is disabled by default. To enable it, set `GOOGLE_LOGIN_ENABLED=true` and provide
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`. Register the exact `/account/google` callback with Google and omit that path from reverse
+proxy access logs. The browser flow uses a single-use state, a separate browser proof, PKCE and
+a signed ID token with a matching nonce. Local sign-in and guest checkout work without Google.
+Telegram Mini App keeps its existing signed identity and associated orders.
+
+Signed-in browser checkout binds new orders to the Store account. A guest order can be attached
+once from My Orders using its tracking link and original email address or phone number.
+The ownership change is audited. The tracking link remains valid. Customer sessions have their
+own audience, signing key and token type and cannot authorize employee actions.
