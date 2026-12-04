@@ -21,7 +21,9 @@ export function OrderSuccess({ result }: { result: CreateOrderResponse }) {
           {m.order_track()}
         </Link>
       )}
-      {session.kind === "telegram" && <Link to="/my-orders">{m.customer_orders_title()}</Link>}
+      {(session.kind === "telegram" || session.kind === "account") && (
+        <Link to="/my-orders">{m.customer_orders_title()}</Link>
+      )}
       <Link to="/">{m.back_to_catalog()}</Link>
     </section>
   );

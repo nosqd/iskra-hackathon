@@ -35,6 +35,8 @@ function errorMessage(error: unknown) {
     if (error.status === 403) return m.request_forbidden();
     if (error.code === "MODULE_DISABLED") return m.workspace_module_disabled();
     if (error.code === "INSUFFICIENT_STOCK") return m.ops_insufficient_stock();
+    if (error.code === "LAST_ADMIN") return m.employee_last_admin();
+    if (error.code === "EMPLOYEE_EXISTS") return m.employee_exists();
     if (error.code === "DUE_DATE_REQUIRED") return m.ops_due_required();
     if (error.code === "PRODUCTION_RUNNING") return m.ops_production_running();
     if (error.status === 409) return m.request_conflict();

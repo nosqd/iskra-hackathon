@@ -29,10 +29,10 @@ export function toEmployeeSession(account: Pick<EmployeeSession, "id" | "subject
   });
 }
 
-export async function issueEmployeeLogin(session: EmployeeSession) {
+export async function issueEmployeeLogin(session: EmployeeSession, version: number) {
   const issuedAt = Math.floor(Date.now() / 1000);
   const expiresAt = issuedAt + employeeTokenLifetimeSeconds;
-  const accessToken = await new SignJWT({})
+  const accessToken = await new SignJWT({ iskra_employee_version: version })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setSubject(session.subject)
     .setIssuer(env.JWT_ISSUER)
@@ -51,10 +51,18 @@ export async function authenticateBearer(authorization: string | undefined) {
   const token = /^Bearer ([^\s]+)$/i.exec(authorization ?? "")?.[1];
   if (!token) throw new Errors.MoleculerClientError("Bearer token required", 401, "UNAUTHORIZED");
 
-  const subject = await verifySubject(token);
-  const account = await AccountModel.findOne({ subject }).select("subject role").lean().exec();
+  const claims = await verifyEmployeeToken(token);
+  const account = await AccountModel.findOne({ subject: claims.sub, disabled: { $ne: true } })
+    .select("subject role sessionVersion sessionsInvalidatedAt")
+    .lean();
   if (!account)
     throw new Errors.MoleculerClientError("Account is not authorized", 403, "FORBIDDEN");
+
+  const version = account.sessionVersion ?? 0;
+  const cutoff = Math.floor((account.sessionsInvalidatedAt?.getTime() ?? 0) / 1000);
+  const valid =
+    claims.ver === undefined ? version === 0 || (claims.iat ?? 0) > cutoff : claims.ver === version;
+  if (!valid) throw new Errors.MoleculerClientError("Session expired", 401, "UNAUTHORIZED");
 
   return toEmployeeSession({
     id: account._id.toHexString(),
@@ -63,7 +71,7 @@ export async function authenticateBearer(authorization: string | undefined) {
   });
 }
 
-async function verifySubject(token: string): Promise<string> {
+async function verifyEmployeeToken(token: string) {
   try {
     const { payload } = await jwtVerify(token, env.JWT_SECRET, {
       issuer: env.JWT_ISSUER,
@@ -71,7 +79,8 @@ async function verifySubject(token: string): Promise<string> {
       algorithms: ["HS256"],
       requiredClaims: ["sub", "exp"],
     });
-    if (payload.sub?.trim()) return payload.sub;
+    if (payload.sub?.trim())
+      return { sub: payload.sub, ver: payload.iskra_employee_version, iat: payload.iat };
   } catch (error) {
     if (!(error instanceof jwtErrors.JOSEError)) throw error;
   }

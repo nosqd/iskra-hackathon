@@ -3,7 +3,10 @@ import mongoose from "mongoose";
 import { env } from "../../env.js";
 import { initializeModules } from "../../modules.js";
 import { AccountModel } from "../../models/account.js";
+import { CustomerAccountModel } from "../../models/customer-account.js";
+import { GoogleFlowModel } from "../../models/google-flow.js";
 import { CustomerModel } from "../../models/customer.js";
+import { EmployeeAuditModel } from "../../models/employee-audit.js";
 import { InventoryAllocationModel } from "../../models/inventory-allocation.js";
 import { ReadyIntentModel } from "../../models/ready-intent.js";
 import { InventoryItemModel } from "../../models/inventory-item.js";
@@ -23,7 +26,10 @@ export async function connectDatabase() {
   });
   await Promise.all([
     AccountModel.createIndexes(),
+    EmployeeAuditModel.createIndexes(),
     CustomerModel.createIndexes(),
+    CustomerAccountModel.createIndexes(),
+    GoogleFlowModel.createIndexes(),
     InventoryItemModel.createIndexes(),
     InventoryAllocationModel.createIndexes(),
     ReadyIntentModel.createIndexes(),

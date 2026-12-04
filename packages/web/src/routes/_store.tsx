@@ -1,4 +1,12 @@
-import { createFileRoute, Link, notFound, Outlet, redirect } from "@tanstack/react-router";
+import { CustomerAccountProvider } from "../features/store/account/session";
+import {
+  createFileRoute,
+  Link,
+  notFound,
+  Outlet,
+  redirect,
+  useRouterState,
+} from "@tanstack/react-router";
 import { StoreSessionProvider } from "../features/store/components/store-session-provider";
 import { useStoreSession } from "../features/store/telegram-session";
 import { installationOptions } from "../lib/installation";
@@ -18,25 +26,35 @@ export const Route = createFileRoute("/_store")({
 
 function Store() {
   const { modules } = Route.useRouteContext();
-  if (!modules.includes("telegramMiniApp")) return <StoreLayout />;
   return (
-    <StoreSessionProvider>
-      <StoreLayout />
-    </StoreSessionProvider>
+    <CustomerAccountProvider>
+      {modules.includes("telegramMiniApp") ? (
+        <StoreSessionProvider>
+          <StoreLayout />
+        </StoreSessionProvider>
+      ) : (
+        <StoreLayout />
+      )}
+    </CustomerAccountProvider>
   );
 }
 
 function StoreLayout() {
   const session = useStoreSession();
+  const href = useRouterState({ select: (state) => state.location.href });
   return (
     <div className="store-layout">
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-        {session.kind !== "guest" && (
-          <nav className="mb-5 flex gap-4">
-            <Link to="/">{m.back_to_catalog()}</Link>
-            <Link to="/my-orders">{m.customer_orders_title()}</Link>
-          </nav>
-        )}
+        <nav className="mb-5 flex flex-wrap gap-4" aria-label={m.customer_store_navigation()}>
+          {session.kind !== "guest" && <Link to="/">{m.back_to_catalog()}</Link>}
+          {session.kind === "guest" && (
+            <Link to="/account/login" search={{ next: href }}>
+              {m.customer_sign_in()}
+            </Link>
+          )}
+          {session.kind === "account" && <Link to="/account">{m.customer_account_title()}</Link>}
+          {session.kind !== "guest" && <Link to="/my-orders">{m.customer_orders_title()}</Link>}
+        </nav>
         <Outlet />
       </main>
     </div>

@@ -28,6 +28,9 @@ services:
     environment:
       MONGODB_URI: mongodb://mongo:27017/dashboard?directConnection=true
       ISKRA_MODULES: ${ISKRA_MODULES:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
       JWT_ISSUER: ${JWT_ISSUER:-https://issuer.example}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-dashboard}
       JWT_SECRET: ${JWT_SECRET:-}

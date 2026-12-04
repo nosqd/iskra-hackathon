@@ -5,6 +5,7 @@ export const employeeRoleSchema = z.enum(["viewer", "admin", "manager", "operati
 
 export const businessPermissionSchema = z.enum([
   "session:read",
+  "employees:manage",
   "dashboard:manage",
   "catalog:manage",
   "catalog:read",
@@ -75,15 +76,20 @@ export const telegramAuthRequestSchema = z.strictObject({
 
 export const customerSessionSchema = z.strictObject({
   customerId: objectIdSchema,
-  telegramUserId: telegramUserIdSchema,
+  telegramUserId: telegramUserIdSchema.optional(),
   expiresAt: timestampSchema,
 });
 
-export const telegramAuthResponseSchema = z.strictObject({
+export const customerAuthResponseSchema = z.strictObject({
   session: customerSessionSchema,
   accessToken: z.string().min(1),
 });
 
+export const telegramAuthResponseSchema = customerAuthResponseSchema.extend({
+  session: customerSessionSchema.extend({ telegramUserId: telegramUserIdSchema }),
+});
+
+export type CustomerAuthResponse = z.infer<typeof customerAuthResponseSchema>;
 export type EmployeeSession = z.infer<typeof employeeSessionSchema>;
 export type EmployeeLoginRequest = z.infer<typeof employeeLoginRequestSchema>;
 export type EmployeeLoginResponse = z.infer<typeof employeeLoginResponseSchema>;

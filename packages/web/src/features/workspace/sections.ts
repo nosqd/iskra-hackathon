@@ -8,6 +8,7 @@ const workspacePaths = [
   "/workspace/catalog",
   "/workspace/inventory",
   "/workspace/production",
+  "/workspace/employees",
   "/workspace/status",
 ] as const;
 
@@ -28,6 +29,7 @@ export const workspaceSections = {
     permission: "production:read",
     module: "production",
   },
+  "/workspace/employees": { label: m.employees_title, permission: "employees:manage" },
   "/workspace/status": { label: m.workspace_status, permission: "session:read" },
 } satisfies Record<
   WorkspacePath,
