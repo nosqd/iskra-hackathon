@@ -1,4 +1,8 @@
-import { customerContactSchema, telegramUserIdSchema } from "@iskra/shared";
+import {
+  customerContactSchema,
+  customerProfileContactSchema,
+  telegramUserIdSchema,
+} from "@iskra/shared";
 import { getModelForClass, index, modelOptions, prop } from "@typegoose/typegoose";
 
 @modelOptions({ schemaOptions: { _id: false } })
@@ -26,7 +30,16 @@ export function isValidContact(contact: Contact): boolean {
   { unique: true, partialFilterExpression: { telegramUserId: { $type: "string" } } },
 )
 export class Customer {
-  @prop({ type: () => Contact, required: true, validate: isValidContact })
+  @prop({
+    type: () => Contact,
+    required: true,
+    validate: (contact: Contact) =>
+      customerProfileContactSchema.safeParse({
+        name: contact.name,
+        phone: contact.phone,
+        email: contact.email,
+      }).success,
+  })
   public contact!: Contact;
 
   @prop({

@@ -191,5 +191,11 @@
   "overview_loading": "Загружаем обзор",
   "overview_failed": "Не удалось загрузить обзор",
   "overview_stale": "Не удалось обновить обзор. Показаны последние загруженные данные.",
-  "overview_no_shortages": "Активных дефицитов нет"
+  "overview_no_shortages": "Активных дефицитов нет",
+  "customer_orders_title": "Мои заказы",
+  "customer_orders_empty": "Заказов пока нет",
+  "customer_orders_telegram_only": "Откройте магазин из бота Telegram, чтобы увидеть свои заказы.",
+  "telegram_signing_in": "Входим через Telegram",
+  "telegram_sign_in_failed": "Не удалось войти через Telegram",
+  "telegram_reopen": "Откройте магазин заново через бота или повторите попытку."
 }

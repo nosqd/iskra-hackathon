@@ -11,6 +11,7 @@ import {
 import { Errors, type ActionSchema, type Context } from "moleculer";
 import mongoose from "mongoose";
 import { requireAccess, type RequestMeta } from "../../../auth.js";
+import { requireCustomer } from "../../../customer-auth.js";
 import { CustomerModel } from "../../../models/customer.js";
 import { OrderOperationModel } from "../../../models/order-operation.js";
 import { OrderModel } from "../../../models/order.js";
@@ -56,7 +57,13 @@ export const create = {
       throw new Errors.MoleculerClientError("Idempotency key required", 422, "VALIDATION_ERROR");
     }
     const actor = ctx.meta.user ? requireAccess(ctx.meta.user, "orders:create") : null;
-    const scope = actor ? `CRM:${actor.id}` : "WEB";
+    const customerSession = ctx.meta.customer ? requireCustomer(ctx.meta.customer) : null;
+    const source = actor ? "CRM" : customerSession ? "TELEGRAM" : "WEB";
+    const scope = actor
+      ? `CRM:${actor.id}`
+      : customerSession
+        ? `TELEGRAM:${customerSession.customerId}`
+        : "WEB";
     const hashes = requestHashes(ctx.params);
     const previous = await replay(scope, key.data, hashes);
     if (previous) return previous;
@@ -83,14 +90,21 @@ export const create = {
           ...(ctx.params.contact.phone && { phone: ctx.params.contact.phone }),
           ...(ctx.params.contact.email && { email: ctx.params.contact.email }),
         };
-        const customer = await new CustomerModel({ contact, telegramUserId: null }).save({
-          session,
-        });
+        const customer = customerSession
+          ? await CustomerModel.findOne({
+              _id: customerSession.customerId,
+              telegramUserId: customerSession.telegramUserId,
+            })
+              .session(session)
+              .exec()
+          : await new CustomerModel({ contact, telegramUserId: null }).save({ session });
+        if (!customer)
+          throw new Errors.MoleculerClientError("Customer session required", 401, "UNAUTHORIZED");
         const trackingToken = randomBytes(32).toString("hex");
         const trackingTokenHash = createHash("sha256").update(trackingToken).digest("hex");
         const order = await new OrderModel({
           number: `ISK-${randomUUID()}`,
-          source: actor ? "CRM" : "WEB",
+          source,
           customerId: customer._id,
           contact,
           items,

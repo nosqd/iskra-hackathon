@@ -11,8 +11,10 @@ import { useRef, useState, type FormEvent } from "react";
 import { useCart } from "../../features/store/cart";
 import { CartItems } from "../../features/store/components/cart-items";
 import { OrderSuccess } from "../../features/store/components/order-success";
+import { TelegramSessionStatus } from "../../features/store/components/telegram-session-status";
+import { useStoreSession } from "../../features/store/telegram-session";
 import { catalogOptions } from "../../features/store/queries/catalog";
-import { createOrder } from "../../features/store/queries/order";
+import { createOrder, customerOrdersKey } from "../../features/store/queries/order";
 import { m } from "../../paraglide/messages.js";
 
 export const Route = createFileRoute("/_store/checkout")({
@@ -28,6 +30,9 @@ async function payloadDigest(payload: string) {
 }
 
 function CheckoutPage() {
+  const session = useStoreSession();
+  const credentials = session.kind === "telegram" ? session.credentials : undefined;
+  const canSubmit = session.kind === "guest" || session.kind === "telegram";
   const items = useCart((state) => state.items);
   const clearCart = useCart((state) => state.clear);
   const catalog = useQuery(catalogOptions);
@@ -42,14 +47,21 @@ function CheckoutPage() {
   const submitting = useRef(false);
   const mutation = useMutation({
     mutationFn: ({ input, key }: { input: CreateOrderRequest; key: string }) =>
-      createOrder(input, key),
+      createOrder(input, key, credentials?.accessToken),
   });
   const count = Object.keys(items).length;
   const selected = catalog.data?.filter((product) => items[product.id]) ?? [];
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitting.current || !catalog.isSuccess || !count || selected.length !== count) return;
+    if (
+      !canSubmit ||
+      submitting.current ||
+      !catalog.isSuccess ||
+      !count ||
+      selected.length !== count
+    )
+      return;
     const desiredDate = dueAt ? new Date(dueAt) : null;
     if (
       desiredDate &&
@@ -70,7 +82,9 @@ function CheckoutPage() {
     setValidationError(false);
     submitting.current = true;
     try {
-      const digest = await payloadDigest(JSON.stringify(parsed.data));
+      const digest = await payloadDigest(
+        JSON.stringify(credentials ? [credentials.session.customerId, parsed.data] : parsed.data),
+      );
       if (attempt.current?.digest !== digest) {
         const saved = sessionStorage.getItem(attemptStorageKey);
         const [savedDigest, savedKey] = saved?.split(":") ?? [];
@@ -88,7 +102,10 @@ function CheckoutPage() {
       setResult(created);
       clearCart();
       sessionStorage.removeItem(attemptStorageKey);
-      await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["catalog"] }),
+        queryClient.invalidateQueries({ queryKey: customerOrdersKey }),
+      ]);
     } catch {
       submitting.current = false;
     }
@@ -161,6 +178,7 @@ function CheckoutPage() {
                 onChange={(event) => setDueAt(event.target.value)}
               />
             </label>
+            <TelegramSessionStatus />
             {validationError && <Alert type="error" title={m.checkout_invalid()} />}
             {mutation.isError && (
               <Alert
@@ -173,7 +191,7 @@ function CheckoutPage() {
               type="primary"
               htmlType="submit"
               loading={mutation.isPending}
-              disabled={mutation.isPending}
+              disabled={!canSubmit || mutation.isPending}
             >
               {m.checkout_submit()}
             </Button>
