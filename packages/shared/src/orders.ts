@@ -107,6 +107,7 @@ export const orderSchema = z
     desiredDueAt: timestampSchema.nullable(),
     confirmedDueAt: timestampSchema.nullable(),
     status: orderStatusSchema,
+    inventoryUnchecked: z.literal(true).optional(),
     assigneeId: objectIdSchema.nullable(),
     version: versionSchema,
     createdAt: timestampSchema,
@@ -161,6 +162,7 @@ export const publicOrderItemSchema = z.strictObject({
 });
 
 export const trackingOrderSchema = z.strictObject({
+  inventoryUnchecked: z.literal(true).optional(),
   number: orderNumberSchema,
   status: orderStatusSchema,
   items: z.array(publicOrderItemSchema).min(1).max(100),
@@ -192,3 +194,13 @@ export type UpdateOrderRequest = z.infer<typeof updateOrderRequestSchema>;
 export type TrackingOrder = z.infer<typeof trackingOrderSchema>;
 export type CreateOrderResponse = z.infer<typeof createOrderResponseSchema>;
 export type OrderListResponse = z.infer<typeof orderListResponseSchema>;
+
+export function canEditOrder({
+  status,
+  inventoryUnchecked,
+}: {
+  status: OrderStatus;
+  inventoryUnchecked?: boolean | undefined;
+}) {
+  return status === "NEW" || (status === "CONFIRMED" && inventoryUnchecked === true);
+}

@@ -132,6 +132,9 @@ export class Order {
   @prop({ type: () => String, required: true, enum: orderStatusSchema.options, default: "NEW" })
   public status!: OrderStatus;
 
+  @prop({ type: () => Boolean })
+  public inventoryUnchecked?: boolean;
+
   @prop({ type: () => Schema.Types.ObjectId, default: null })
   public assigneeId!: Types.ObjectId | null;
 

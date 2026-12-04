@@ -31,6 +31,7 @@ export function TrackingDetails({
       <Typography.Title level={titleLevel === 1 ? 2 : 3} style={{ margin: 0 }}>
         {statusLabel(order.status)}
       </Typography.Title>
+      {order.inventoryUnchecked && <Typography.Text>{m.ops_inventory_unchecked()}</Typography.Text>}
       <ul className="m-0 list-none divide-y p-0">
         {order.items.map((item, index) => (
           <li key={`${item.name}-${index}`} className="flex justify-between gap-4 py-3">

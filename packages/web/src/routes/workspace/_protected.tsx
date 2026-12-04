@@ -1,12 +1,18 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
   loginDestination,
+  SectionDisabled,
   SectionForbidden,
   SessionError,
   SessionGuard,
   SessionPending,
 } from "../../features/workspace/SessionGuard";
-import { canOpenSection, getWorkspacePath } from "../../features/workspace/sections";
+import {
+  canOpenSection,
+  getWorkspacePath,
+  sectionEnabled,
+} from "../../features/workspace/sections";
+import { installationOptions } from "../../lib/installation";
 import {
   clearSession,
   getCredentials,
@@ -33,8 +39,10 @@ export const Route = createFileRoute("/workspace/_protected")({
         throw redirect(loginDestination(path));
       });
     if (getCredentials()?.id !== credentials.id) throw redirect(loginDestination());
+    const { modules } = await queryClient.fetchQuery(installationOptions);
     if (path && !canOpenSection(session, path)) throw new SectionForbidden();
-    return { credentials };
+    if (path && !sectionEnabled(path, modules)) throw new SectionDisabled();
+    return { credentials, modules };
   },
   pendingComponent: SessionPending,
   errorComponent: SessionError,

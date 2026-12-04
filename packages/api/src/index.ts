@@ -3,9 +3,10 @@ import { ServiceBroker } from "moleculer";
 import { env } from "./env.js";
 import { analyticsService } from "./services/analytics/index.js";
 import { catalogService } from "./services/catalog/index.js";
-import { databaseService } from "./services/database/index.js";
+import { connectDatabase, databaseService } from "./services/database/index.js";
 import { gatewayService } from "./services/gateway/index.js";
 import { healthService } from "./services/health/index.js";
+import { installationService } from "./services/installation/index.js";
 import { inventoryService } from "./services/inventory/index.js";
 import { ordersService } from "./services/orders/index.js";
 import { productionService } from "./services/production/index.js";
@@ -22,6 +23,7 @@ const broker = new ServiceBroker({
   }),
 });
 broker.createService(databaseService);
+broker.createService(installationService);
 broker.createService(analyticsService);
 broker.createService(catalogService);
 broker.createService(healthService);
@@ -33,9 +35,10 @@ broker.createService(gatewayService);
 broker.createService(telegram);
 
 try {
+  await connectDatabase();
   await broker.start();
 } catch (error) {
   broker.logger.error("API startup failed", error);
   await broker.stop();
-  process.exitCode = 1;
+  process.exit(1);
 }

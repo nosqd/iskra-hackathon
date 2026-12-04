@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   managedCatalogSchema,
   productSchema,
@@ -94,5 +95,24 @@ export function useCatalogWrite() {
       if (error instanceof ApiError && error.code === "PRODUCT_CHANGED")
         await client.invalidateQueries({ queryKey });
     },
+  });
+}
+
+export function workspaceImageOptions(
+  credentials: ReturnType<typeof useWorkspaceCredentials>,
+  productId: string,
+  imageId: string,
+) {
+  return queryOptions({
+    queryKey: ["workspace", credentials.id, "catalog-image", productId, imageId],
+    queryFn: ({ signal }) =>
+      request({
+        method: "GET",
+        path: `/api/workspace/catalog/${productId}/images/${imageId}`,
+        schema: z.string(),
+        auth: credentials.accessToken,
+        signal,
+      }),
+    staleTime: 60_000,
   });
 }

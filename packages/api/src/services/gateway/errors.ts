@@ -19,6 +19,7 @@ const publicErrors: Record<number, { code: string; message: string }> = {
 };
 
 const businessMessages = new Map([
+  ["MODULE_DISABLED", "Module disabled for this installation"],
   ["SKU_EXISTS", "SKU already exists"],
   ["PRODUCT_CHANGED", "The product version has changed"],
   ["INVALID_PRODUCT_IMAGE", "Invalid product image"],

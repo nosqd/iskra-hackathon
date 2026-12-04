@@ -5,9 +5,9 @@ import { update } from "./actions/update.js";
 import { deactivate } from "./actions/deactivate.js";
 import { uploadImage } from "./actions/upload-image.js";
 import { updateGallery } from "./actions/update-gallery.js";
-import { readImage } from "./actions/read-image.js";
+import { readImage, workspaceImage } from "./actions/read-image.js";
 import type { ServiceSchema } from "moleculer";
-import { list } from "./actions/list.js";
+import { list, workspaceList } from "./actions/list.js";
 import { read } from "./actions/read.js";
 
 export const catalogService = {
@@ -24,5 +24,7 @@ export const catalogService = {
     uploadImage,
     updateGallery,
     readImage,
+    workspaceImage,
+    workspaceList,
   },
 } satisfies ServiceSchema;

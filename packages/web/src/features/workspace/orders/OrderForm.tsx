@@ -3,8 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Form, Input, InputNumber, Select, Space } from "antd";
 import { useState } from "react";
 import { m } from "../../../paraglide/messages.js";
-import { catalogOptions } from "../../store/queries/catalog";
-import { useWorkspaceWrite } from "../queries";
+import { internalCatalogOptions, useWorkspaceCredentials, useWorkspaceWrite } from "../queries";
 
 interface Values {
   name: string;
@@ -76,7 +75,8 @@ function LineFields({ products }: { products: CatalogListResponse }) {
 }
 
 export function OrderForm({ order, close }: { order?: Order; close: () => void }) {
-  const catalog = useQuery({ ...catalogOptions, staleTime: 0 });
+  const credentials = useWorkspaceCredentials();
+  const catalog = useQuery(internalCatalogOptions(credentials));
   const write = useWorkspaceWrite();
   const [invalid, setInvalid] = useState(false);
   const desired = localDate(order?.desiredDueAt);

@@ -35,9 +35,19 @@ export function SessionPending() {
 }
 
 export class SectionForbidden extends Error {}
+export class SectionDisabled extends Error {}
 
 export function SessionError({ error, reset }: { error: unknown; reset?: () => void }) {
   const router = useRouter();
+  if (error instanceof SectionDisabled) {
+    return (
+      <Result
+        status="warning"
+        title={m.workspace_module_disabled()}
+        extra={<Link to="/workspace">{m.workspace_back_to_overview()}</Link>}
+      />
+    );
+  }
   if (error instanceof SectionForbidden) {
     return (
       <Result
@@ -66,7 +76,7 @@ export function SessionError({ error, reset }: { error: unknown; reset?: () => v
 }
 
 export function SessionGuard() {
-  const { credentials } = useRouteContext({ from: "/workspace/_protected" });
+  const { credentials, modules } = useRouteContext({ from: "/workspace/_protected" });
   const queryClient = useQueryClient();
   const session = useQuery(sessionOptions(credentials));
   const navigate = useNavigate();
@@ -97,7 +107,7 @@ export function SessionGuard() {
   if (!session.data) return <SessionPending />;
 
   return (
-    <WorkspaceShell session={session.data} currentPath={path} onSignOut={signOut}>
+    <WorkspaceShell session={session.data} modules={modules} currentPath={path} onSignOut={signOut}>
       {path && !canOpenSection(session.data, path) ? (
         <SessionError error={new SectionForbidden()} />
       ) : (

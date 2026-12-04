@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouteContext } from "@tanstack/react-router";
 import { Alert, Button, Card, Skeleton, Statistic, Table } from "antd";
 import { m } from "../../../paraglide/messages.js";
-import { catalogOptions } from "../../store/queries/catalog";
-import { overviewOptions, useWorkspaceCredentials } from "../queries";
+import { internalCatalogOptions, overviewOptions, useWorkspaceCredentials } from "../queries";
 
 const metrics = [
   ["newOrders", m.overview_new_orders],
@@ -14,10 +13,12 @@ const metrics = [
 
 export function Overview() {
   const credentials = useWorkspaceCredentials();
+  const { modules } = useRouteContext({ from: "/workspace/_protected" });
+  const production = modules.includes("production");
   const overview = useQuery(overviewOptions(credentials));
   const catalog = useQuery({
-    ...catalogOptions,
-    enabled: Boolean(overview.data?.shortages.length),
+    ...internalCatalogOptions(credentials),
+    enabled: production && Boolean(overview.data?.shortages.length),
   });
   const products = new Map(catalog.data?.map(({ id, name }) => [id, name]));
   const data = overview.data;
@@ -57,30 +58,32 @@ export function Overview() {
           </Card>
         ))}
       </div>
-      <section>
-        <h2 className="mt-0">{m.ops_active_shortages()}</h2>
-        <Table
-          rowKey={(row) => `${row.orderId}:${row.productId}`}
-          dataSource={data.shortages}
-          locale={{ emptyText: m.overview_no_shortages() }}
-          scroll={{ x: "max-content" }}
-          columns={[
-            {
-              title: m.ops_number(),
-              render: (_, row) => (
-                <Link to="/workspace/orders" search={{ order: row.orderId }}>
-                  {row.orderNumber}
-                </Link>
-              ),
-            },
-            {
-              title: m.ops_product(),
-              render: (_, row) => products.get(row.productId) ?? row.productId,
-            },
-            { title: m.ops_shortage(), dataIndex: "quantity", align: "right" },
-          ]}
-        />
-      </section>
+      {production && (
+        <section>
+          <h2 className="mt-0">{m.ops_active_shortages()}</h2>
+          <Table
+            rowKey={(row) => `${row.orderId}:${row.productId}`}
+            dataSource={data.shortages}
+            locale={{ emptyText: m.overview_no_shortages() }}
+            scroll={{ x: "max-content" }}
+            columns={[
+              {
+                title: m.ops_number(),
+                render: (_, row) => (
+                  <Link to="/workspace/orders" search={{ order: row.orderId }}>
+                    {row.orderNumber}
+                  </Link>
+                ),
+              },
+              {
+                title: m.ops_product(),
+                render: (_, row) => products.get(row.productId) ?? row.productId,
+              },
+              { title: m.ops_shortage(), dataIndex: "quantity", align: "right" },
+            ]}
+          />
+        </section>
+      )}
     </div>
   );
 }

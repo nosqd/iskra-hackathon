@@ -1,4 +1,4 @@
-import type { EmployeeSession } from "@iskra/shared";
+import type { EmployeeSession, InstallationModule } from "@iskra/shared";
 import { Link } from "@tanstack/react-router";
 import { Button, theme } from "antd";
 import type { ReactNode } from "react";
@@ -7,11 +7,13 @@ import { getAllowedSections, workspaceSections, type WorkspacePath } from "./sec
 
 export function WorkspaceShell({
   session,
+  modules,
   currentPath,
   onSignOut,
   children,
 }: {
   session: EmployeeSession;
+  modules: readonly InstallationModule[];
   currentPath: WorkspacePath | undefined;
   onSignOut: () => void;
   children: ReactNode;
@@ -25,7 +27,7 @@ export function WorkspaceShell({
         style={{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }}
       >
         <nav aria-label={m.workspace_navigation()} className="flex flex-wrap gap-1 md:flex-col">
-          {getAllowedSections(session).map((path) => {
+          {getAllowedSections(session, modules).map((path) => {
             const active = path === currentPath;
             return (
               <Link

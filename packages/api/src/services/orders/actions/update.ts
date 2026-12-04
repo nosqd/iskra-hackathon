@@ -1,4 +1,9 @@
-import { orderSchema, updateOrderParamsSchema, type UpdateOrderRequest } from "@iskra/shared";
+import {
+  canEditOrder,
+  orderSchema,
+  updateOrderParamsSchema,
+  type UpdateOrderRequest,
+} from "@iskra/shared";
 import { Errors, type ActionSchema, type Context } from "moleculer";
 import { Types } from "mongoose";
 import type { RequestMeta } from "../../../auth.js";
@@ -22,9 +27,9 @@ export const update = {
       async ({ session, actor, operationId }) => {
         const { id, version, ...changes } = ctx.params;
         const order = await loadOrder(id, session, version);
-        if (order.status !== "NEW") {
+        if (!canEditOrder(order)) {
           throw new Errors.MoleculerClientError(
-            "Only new orders can be edited",
+            "Only new or unverified confirmed orders can be edited",
             409,
             "INVALID_TRANSITION",
           );
@@ -56,8 +61,8 @@ export const update = {
           actor,
           operationId,
           action: "UPDATED",
-          previousStatus: "NEW",
-          status: "NEW",
+          previousStatus: order.status,
+          status: order.status,
           changedFields: [
             ...(items ? (["items", "totalMinor"] as const) : []),
             ...(contact ? (["contact"] as const) : []),
