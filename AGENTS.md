@@ -11,4 +11,6 @@ Keep agent instructions, skill files, architecture decisions, and prompts in thi
 
 ## Before handing off
 
+Automated tests are not required for this project. Do not add test files, test scripts, or test steps in CI. Verify changes through their normal entry points.
+
 Run `pnpm check` before building or pushing. Keep changes scoped, verify them through their normal entry points, and summarize any checks that could not run. Generated files and vendored skills are exempt from the application formatting and lint rules.

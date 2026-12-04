@@ -29,13 +29,13 @@ session contracts remain compatible until A03 implements employee authentication
 
 ## Order lifecycle
 
-| From | Allowed transitions |
-| --- | --- |
-| NEW | CONFIRMED, CANCELLED |
-| CONFIRMED | IN_PRODUCTION, READY, CANCELLED |
-| IN_PRODUCTION | READY, CANCELLED |
-| READY | COMPLETED, CANCELLED (only before handover) |
-| COMPLETED / CANCELLED | None |
+| From                  | Allowed transitions                         |
+| --------------------- | ------------------------------------------- |
+| NEW                   | CONFIRMED, CANCELLED                        |
+| CONFIRMED             | IN_PRODUCTION, READY, CANCELLED             |
+| IN_PRODUCTION         | READY, CANCELLED                            |
+| READY                 | COMPLETED, CANCELLED (only before handover) |
+| COMPLETED / CANCELLED | None                                        |
 
 Use canTransitionOrderStatus and validate additional business preconditions in actions.
 Self-transitions are not new mutations; return the persisted result on a recognized retry.
@@ -60,27 +60,27 @@ validated using the named shared schemas. Path IDs use idParamsSchema; tracking 
 trackingParamsSchema. For path+body actions combine validated path params with body
 after preventing a body from overriding the path ID. GET requests have no JSON body.
 
-| Method and path | Request body / query | Success DTO | Access |
-| --- | --- | --- | --- |
-| GET /api/catalog | catalogListRequestSchema (empty) | catalogListResponseSchema | public |
-| GET /api/catalog/:id | none | catalogReadResponseSchema | public |
-| POST /api/orders | createOrderRequestSchema | createOrderResponseSchema | guest, verified customer, or orders:create |
-| GET /api/orders | orderListRequestSchema (empty) | orderListResponseSchema | orders:read |
-| GET /api/orders/:id | none | orderReadResponseSchema | orders:read |
-| GET /api/tracking/:token | none | trackingOrderSchema | bearer-by-possession token |
-| PATCH /api/orders/:id | updateOrderRequestSchema | orderSchema | orders:manage |
-| POST /api/orders/:id/confirm | versionRequestSchema | orderSchema | orders:manage |
-| POST /api/orders/:id/cancel | versionRequestSchema | orderSchema | orders:manage |
-| POST /api/orders/:id/complete | versionRequestSchema | orderSchema | orders:manage |
-| GET /api/orders/:id/history | none | orderHistoryResponseSchema | orders:read |
-| GET /api/inventory | none | inventoryListResponseSchema | inventory:read |
-| POST /api/inventory/check | inventoryCheckRequestSchema | inventoryCheckResponseSchema | inventory:read |
-| GET /api/production | none | productionListResponseSchema | production:read |
-| POST /api/production/:id/complete | versionRequestSchema | productionTaskSchema | production:manage |
-| GET /api/analytics/overview | none | analyticsOverviewSchema | analytics:read |
-| POST /api/auth/telegram | telegramAuthRequestSchema | telegramAuthResponseSchema | public; verified initData |
-| GET /api/session | existing empty params | sessionSchema today; employeeSessionSchema after A03 | session:read |
-| GET /api/health | existing empty params | healthSchema | existing |
+| Method and path                   | Request body / query             | Success DTO                                          | Access                                     |
+| --------------------------------- | -------------------------------- | ---------------------------------------------------- | ------------------------------------------ |
+| GET /api/catalog                  | catalogListRequestSchema (empty) | catalogListResponseSchema                            | public                                     |
+| GET /api/catalog/:id              | none                             | catalogReadResponseSchema                            | public                                     |
+| POST /api/orders                  | createOrderRequestSchema         | createOrderResponseSchema                            | guest, verified customer, or orders:create |
+| GET /api/orders                   | orderListRequestSchema (empty)   | orderListResponseSchema                              | orders:read                                |
+| GET /api/orders/:id               | none                             | orderReadResponseSchema                              | orders:read                                |
+| GET /api/tracking/:token          | none                             | trackingOrderSchema                                  | bearer-by-possession token                 |
+| PATCH /api/orders/:id             | updateOrderRequestSchema         | orderSchema                                          | orders:manage                              |
+| POST /api/orders/:id/confirm      | versionRequestSchema             | orderSchema                                          | orders:manage                              |
+| POST /api/orders/:id/cancel       | versionRequestSchema             | orderSchema                                          | orders:manage                              |
+| POST /api/orders/:id/complete     | versionRequestSchema             | orderSchema                                          | orders:manage                              |
+| GET /api/orders/:id/history       | none                             | orderHistoryResponseSchema                           | orders:read                                |
+| GET /api/inventory                | none                             | inventoryListResponseSchema                          | inventory:read                             |
+| POST /api/inventory/check         | inventoryCheckRequestSchema      | inventoryCheckResponseSchema                         | inventory:read                             |
+| GET /api/production               | none                             | productionListResponseSchema                         | production:read                            |
+| POST /api/production/:id/complete | versionRequestSchema             | productionTaskSchema                                 | production:manage                          |
+| GET /api/analytics/overview       | none                             | analyticsOverviewSchema                              | analytics:read                             |
+| POST /api/auth/telegram           | telegramAuthRequestSchema        | telegramAuthResponseSchema                           | public; verified initData                  |
+| GET /api/session                  | existing empty params            | sessionSchema today; employeeSessionSchema after A03 | session:read                               |
+| GET /api/health                   | existing empty params            | healthSchema                                         | existing                                   |
 
 P1 catalog writes and filters are deliberately left to B05/C05/E05; version and audit
 contracts must not be bypassed to implement them.

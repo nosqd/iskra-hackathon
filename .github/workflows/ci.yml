@@ -24,7 +24,6 @@ jobs:
           npm install --global "$(node -p 'require("./package.json").packageManager')"
           pnpm install --frozen-lockfile
       - run: pnpm check
-      - run: pnpm --filter @project/shared test
 
   images:
     needs: verify

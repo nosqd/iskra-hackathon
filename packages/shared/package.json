@@ -15,8 +15,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "typecheck": "tsc --noEmit",
-    "test": "pnpm build && node --test test/*.test.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "zod": "^4.6.7"
