@@ -6,6 +6,7 @@ import { AccountModel } from "./models/account.js";
 
 export interface RequestMeta {
   user?: Session;
+  idempotencyKey?: string;
 }
 
 const rolePermissions: Record<Role, Permission[]> = {
