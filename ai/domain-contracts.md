@@ -22,7 +22,7 @@ session contracts remain compatible until A03 implements employee authentication
   prices, status, source, role or customer identity. Source is assigned by the authenticated
   server context (WEB guest, TELEGRAM verified customer, CRM authorized employee).
 - One shared contract owner reviews breaking changes before parallel PRs are merged.
-  Import from @project/shared, not another app's source tree.
+  Import from @iskra/shared, not another app's source tree.
 - Initialize explicitly declared unique indexes (the current database service disables
   autoIndex). Required: SKU, order number, inventory productId, active reservation identity,
   operation/idempotency scope, production task identity, notification event/customer/channel.

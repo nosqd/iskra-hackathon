@@ -43,7 +43,7 @@
   "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "node", "jsx-a11y"],
   "overrides": [
     {
-      "files": ["apps/api/src/env.ts"],
+      "files": ["packages/api/src/env.ts"],
       "rules": {
         "node/no-process-env": "off"
       }

@@ -1,0 +1,186 @@
+import {
+  createOrderRequestSchema,
+  idempotencyKeySchema,
+  type CreateOrderRequest,
+  type CreateOrderResponse,
+} from "@iskra/shared";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Alert, Button, Input, Spin, Typography } from "antd";
+import { useRef, useState, type FormEvent } from "react";
+import { useCart } from "../../features/store/cart";
+import { CartItems } from "../../features/store/components/cart-items";
+import { OrderSuccess } from "../../features/store/components/order-success";
+import { catalogOptions } from "../../features/store/queries/catalog";
+import { createOrder } from "../../features/store/queries/order";
+import { m } from "../../paraglide/messages.js";
+
+export const Route = createFileRoute("/_store/checkout")({
+  head: () => ({ meta: [{ title: m.checkout_page_title() }] }),
+  component: CheckoutPage,
+});
+
+const attemptStorageKey = "store-order-attempt";
+
+async function payloadDigest(payload: string) {
+  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(payload));
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function CheckoutPage() {
+  const items = useCart((state) => state.items);
+  const clearCart = useCart((state) => state.clear);
+  const catalog = useQuery(catalogOptions);
+  const queryClient = useQueryClient();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [dueAt, setDueAt] = useState("");
+  const [validationError, setValidationError] = useState(false);
+  const [result, setResult] = useState<CreateOrderResponse>();
+  const attempt = useRef<{ digest: string; key: string } | undefined>(undefined);
+  const submitting = useRef(false);
+  const mutation = useMutation({
+    mutationFn: ({ input, key }: { input: CreateOrderRequest; key: string }) =>
+      createOrder(input, key),
+  });
+  const count = Object.keys(items).length;
+  const selected = catalog.data?.filter((product) => items[product.id]) ?? [];
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (submitting.current || !catalog.isSuccess || !count || selected.length !== count) return;
+    const desiredDate = dueAt ? new Date(dueAt) : null;
+    if (
+      desiredDate &&
+      (!Number.isFinite(desiredDate.getTime()) || desiredDate.getTime() <= Date.now())
+    ) {
+      setValidationError(true);
+      return;
+    }
+    const parsed = createOrderRequestSchema.safeParse({
+      contact: { name, ...(phone.trim() && { phone }), ...(email.trim() && { email }) },
+      items: selected.map((product) => ({ productId: product.id, quantity: items[product.id] })),
+      desiredDueAt: desiredDate?.toISOString() ?? null,
+    });
+    if (!parsed.success) {
+      setValidationError(true);
+      return;
+    }
+    setValidationError(false);
+    submitting.current = true;
+    try {
+      const digest = await payloadDigest(JSON.stringify(parsed.data));
+      if (attempt.current?.digest !== digest) {
+        const saved = sessionStorage.getItem(attemptStorageKey);
+        const [savedDigest, savedKey] = saved?.split(":") ?? [];
+        const validSavedKey = idempotencyKeySchema.safeParse(savedKey);
+        attempt.current = {
+          digest,
+          key:
+            savedDigest === digest && validSavedKey.success
+              ? validSavedKey.data
+              : crypto.randomUUID(),
+        };
+        sessionStorage.setItem(attemptStorageKey, `${digest}:${attempt.current.key}`);
+      }
+      const created = await mutation.mutateAsync({ input: parsed.data, key: attempt.current.key });
+      setResult(created);
+      clearCart();
+      sessionStorage.removeItem(attemptStorageKey);
+      await queryClient.invalidateQueries({ queryKey: ["catalog"] });
+    } catch {
+      submitting.current = false;
+    }
+  }
+
+  if (result) return <OrderSuccess result={result} />;
+
+  return (
+    <section className="flex max-w-3xl flex-col gap-5">
+      <Typography.Title style={{ margin: 0 }}>{m.checkout_title()}</Typography.Title>
+      {catalog.isPending && <Spin description={m.catalog_loading()} />}
+      {catalog.isError && (
+        <Alert
+          type="error"
+          title={m.catalog_load_failed()}
+          action={<Button onClick={() => void catalog.refetch()}>{m.catalog_retry()}</Button>}
+        />
+      )}
+      {catalog.isSuccess && (!count || count !== selected.length) && (
+        <Alert
+          type="warning"
+          title={m.checkout_cart_invalid()}
+          action={<Link to="/cart">{m.cart_view()}</Link>}
+        />
+      )}
+      {catalog.isSuccess && count > 0 && count === selected.length && (
+        <>
+          <CartItems products={selected} editable={false} />
+          <Typography.Paragraph type="secondary">{m.checkout_price_note()}</Typography.Paragraph>
+          <form
+            onSubmit={(event) => void submit(event)}
+            className="flex max-w-lg flex-col gap-4"
+            noValidate
+          >
+            <label className="flex flex-col gap-2">
+              <span>{m.checkout_name()}</span>
+              <Input
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                autoComplete="name"
+                maxLength={200}
+                required
+              />
+            </label>
+            <label className="flex flex-col gap-2">
+              <span>{m.checkout_phone()}</span>
+              <Input
+                type="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                autoComplete="tel"
+                maxLength={40}
+              />
+            </label>
+            <label className="flex flex-col gap-2">
+              <span>{m.checkout_email()}</span>
+              <Input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                autoComplete="email"
+                maxLength={254}
+              />
+            </label>
+            <label className="flex flex-col gap-2">
+              <span>{m.checkout_due_at()}</span>
+              <Input
+                type="datetime-local"
+                value={dueAt}
+                onChange={(event) => setDueAt(event.target.value)}
+              />
+            </label>
+            {validationError && <Alert type="error" title={m.checkout_invalid()} />}
+            {mutation.isError && (
+              <Alert
+                type="error"
+                title={m.checkout_failed()}
+                description={m.checkout_retry_note()}
+              />
+            )}
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={mutation.isPending}
+              disabled={mutation.isPending}
+            >
+              {m.checkout_submit()}
+            </Button>
+          </form>
+        </>
+      )}
+      <Link to="/cart">{m.cart_view()}</Link>
+    </section>
+  );
+}
