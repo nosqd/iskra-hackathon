@@ -31,8 +31,9 @@ async function payloadDigest(payload: string) {
 
 function CheckoutPage() {
   const session = useStoreSession();
-  const credentials = session.kind === "telegram" ? session.credentials : undefined;
-  const canSubmit = session.kind === "guest" || session.kind === "telegram";
+  const credentials =
+    session.kind === "telegram" || session.kind === "account" ? session.credentials : undefined;
+  const canSubmit = session.kind === "guest" || Boolean(credentials);
   const items = useCart((state) => state.items);
   const clearCart = useCart((state) => state.clear);
   const catalog = useQuery(catalogOptions);

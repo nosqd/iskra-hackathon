@@ -4,6 +4,8 @@ import { env } from "./env.js";
 import { analyticsService } from "./services/analytics/index.js";
 import { catalogService } from "./services/catalog/index.js";
 import { connectDatabase, databaseService } from "./services/database/index.js";
+import { employeesService } from "./services/employees/index.js";
+import { customerAccountsService } from "./services/customer-accounts/index.js";
 import { gatewayService } from "./services/gateway/index.js";
 import { healthService } from "./services/health/index.js";
 import { installationService } from "./services/installation/index.js";
@@ -23,6 +25,8 @@ const broker = new ServiceBroker({
   }),
 });
 broker.createService(databaseService);
+broker.createService(employeesService);
+broker.createService(customerAccountsService);
 broker.createService(installationService);
 broker.createService(analyticsService);
 broker.createService(catalogService);

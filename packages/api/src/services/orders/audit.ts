@@ -6,6 +6,7 @@ type AuditedField =
   | "assigneeId"
   | "confirmedDueAt"
   | "contact"
+  | "customerId"
   | "desiredDueAt"
   | "inventoryUnchecked"
   | "items"

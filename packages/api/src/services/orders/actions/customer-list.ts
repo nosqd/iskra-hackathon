@@ -11,9 +11,12 @@ export const customerList = {
   params: zodParams(emptyParamsSchema),
   tracing: false,
   async handler(ctx: Context<Record<string, never>, RequestMeta>) {
-    requireModule("telegramMiniApp", "public");
-    const { customerId } = requireCustomer(ctx.meta.customer);
-    const orders = await OrderModel.find({ customerId, source: "TELEGRAM" })
+    const { customerId, telegramUserId } = requireCustomer(ctx.meta.customer);
+    requireModule(telegramUserId ? "telegramMiniApp" : "storefront", "public");
+    const orders = await OrderModel.find({
+      customerId,
+      ...(telegramUserId ? { source: "TELEGRAM" } : { source: "WEB", accountOrder: true }),
+    })
       .sort({ createdAt: -1 })
       .limit(50)
       .exec();

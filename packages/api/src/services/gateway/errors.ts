@@ -20,6 +20,10 @@ const publicErrors: Record<number, { code: string; message: string }> = {
 
 const businessMessages = new Map([
   ["MODULE_DISABLED", "Module disabled for this installation"],
+  ["LAST_ADMIN", "At least one active administrator is required"],
+  ["EMPLOYEE_EXISTS", "Employee login already exists"],
+  ["CUSTOMER_USERNAME_EXISTS", "Username is in use"],
+  ["GOOGLE_ALREADY_LINKED", "Google account is already linked"],
   ["SKU_EXISTS", "SKU already exists"],
   ["PRODUCT_CHANGED", "The product version has changed"],
   ["INVALID_PRODUCT_IMAGE", "Invalid product image"],

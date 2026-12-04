@@ -1,7 +1,7 @@
 import { employeeRoleSchema, type EmployeeRole } from "@iskra/shared";
 import { getModelForClass, prop } from "@typegoose/typegoose";
 
-class Account {
+export class Account {
   @prop({ type: () => String, required: true, unique: true })
   public subject!: string;
 
@@ -10,6 +10,15 @@ class Account {
 
   @prop({ type: () => String, select: false })
   public passwordHash?: string;
+
+  @prop({ type: () => Boolean })
+  public disabled?: boolean;
+
+  @prop({ type: () => Number })
+  public sessionVersion?: number;
+
+  @prop({ type: () => Date })
+  public sessionsInvalidatedAt?: Date;
 }
 
 export const AccountModel = getModelForClass(Account);

@@ -1,7 +1,7 @@
 import {
   createOrderResponseSchema,
   customerOrdersSchema,
-  type TelegramAuthResponse,
+  type CustomerAuthResponse,
   trackingOrderSchema,
   type CreateOrderRequest,
 } from "@iskra/shared";
@@ -25,7 +25,7 @@ export const trackingOptions = (token: string) =>
 
 export const customerOrdersKey = ["customer-orders"] as const;
 
-export const customerOrdersOptions = ({ session, accessToken }: TelegramAuthResponse) =>
+export const customerOrdersOptions = ({ session, accessToken }: CustomerAuthResponse) =>
   queryOptions({
     queryKey: [...customerOrdersKey, session.customerId, session.expiresAt],
     queryFn: ({ signal }) =>

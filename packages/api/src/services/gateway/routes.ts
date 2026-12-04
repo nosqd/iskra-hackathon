@@ -7,9 +7,24 @@ import {
   createOrderRequestSchema,
   createOrderResponseSchema,
   customerOrdersSchema,
+  customerAccountSchema,
+  customerAuthOptionsSchema,
+  customerClaimSchema,
+  customerGoogleStartSchema,
+  customerGoogleFinishSchema,
+  customerGoogleRedirectSchema,
+  customerLoginSchema,
+  customerLoginResponseSchema,
+  customerRecoverySchema,
+  customerRegisterSchema,
   employeeLoginRequestSchema,
   employeeLoginResponseSchema,
   employeeSessionSchema,
+  createEmployeeSchema,
+  employeeAuditsSchema,
+  employeeUpdateParamsSchema,
+  employeesSchema,
+  managedEmployeeSchema,
   emptyParamsSchema,
   healthSchema,
   idempotencyKeySchema,
@@ -189,6 +204,11 @@ export const routes = [
       action: "installation.storefront",
       response: emptyParamsSchema,
     },
+    "GET customer/auth/options": {
+      action: "customerAccounts.options",
+      response: customerAuthOptionsSchema,
+      publicModule: "storefront",
+    },
     "GET installation": { action: "installation.read", response: installationSchema },
     "GET health": { action: "health.read", response: healthSchema },
     "GET catalog": {
@@ -219,14 +239,30 @@ export const routes = [
     rateLimit: { window: 60_000, limit: 30, headers: true, key: rateLimitKey },
   },
   route("customer-read", {
+    "GET customer/account": {
+      action: "customerAccounts.account",
+      customer: "required",
+      publicModule: "storefront",
+      response: customerAccountSchema,
+    },
     "GET customer/orders": {
       action: "orders.customerList",
-      publicModule: "telegramMiniApp",
+      publicModule: "storefront",
       customer: "required",
       response: customerOrdersSchema,
     },
   }),
   route("protected-read", {
+    "GET workspace/employees": {
+      action: "employees.list",
+      permission: "employees:manage",
+      response: employeesSchema,
+    },
+    "GET workspace/employees/audit": {
+      action: "employees.audit",
+      permission: "employees:manage",
+      response: employeeAuditsSchema,
+    },
     "GET workspace/catalog/products": {
       action: "catalog.workspaceList",
       permission: "catalog:read",
@@ -309,6 +345,48 @@ export const routes = [
     ),
     rateLimit: { window: 60_000, limit: 10, headers: true, key: rateLimitKey },
   },
+  {
+    ...route(
+      "customer-auth",
+      {
+        "POST customer/auth/register": {
+          action: "customerAccounts.register",
+          request: customerRegisterSchema,
+          response: customerLoginResponseSchema,
+        },
+        "POST customer/auth/login": {
+          action: "customerAccounts.login",
+          request: customerLoginSchema,
+          response: customerLoginResponseSchema,
+        },
+        "POST customer/auth/recover": {
+          action: "customerAccounts.recover",
+          request: customerRecoverySchema,
+          response: customerLoginResponseSchema,
+        },
+        "POST customer/auth/google/start": {
+          action: "customerAccounts.googleStart",
+          request: customerGoogleStartSchema,
+          response: customerGoogleRedirectSchema,
+          customer: "allowed",
+        },
+        "POST customer/auth/google/finish": {
+          action: "customerAccounts.googleFinish",
+          request: customerGoogleFinishSchema,
+          response: customerLoginResponseSchema,
+          customer: "allowed",
+        },
+        "POST customer/orders/claim": {
+          action: "customerAccounts.claim",
+          request: customerClaimSchema,
+          response: trackingOrderSchema,
+          customer: "required",
+        },
+      },
+      true,
+    ),
+    rateLimit: { window: 60_000, limit: 15, headers: true, key: rateLimitKey },
+  },
   route(
     "public-write",
     {
@@ -333,6 +411,19 @@ export const routes = [
   route(
     "protected-write",
     {
+      "POST workspace/employees": {
+        action: "employees.create",
+        permission: "employees:manage",
+        request: createEmployeeSchema,
+        response: managedEmployeeSchema,
+      },
+      "PATCH workspace/employees/:id": {
+        action: "employees.update",
+        permission: "employees:manage",
+        path: idParamsSchema,
+        request: employeeUpdateParamsSchema.omit({ id: true }),
+        response: managedEmployeeSchema,
+      },
       "POST workspace/catalog/:id/images/upload-form": {
         action: "catalog.startImageUpload",
         permission: "catalog:manage",
