@@ -202,6 +202,12 @@ export const routes = [
       permission: "production:read",
       response: productionListResponseSchema,
     },
+    "GET production/:id": {
+      action: "production.read",
+      path: idParamsSchema,
+      permission: "production:read",
+      response: productionTaskSchema,
+    },
     "GET analytics/overview": {
       action: "analytics.overview",
       permission: "analytics:read",

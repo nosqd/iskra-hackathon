@@ -8,6 +8,7 @@ import { OrderModel } from "../../models/order.js";
 import { OrderOperationModel } from "../../models/order-operation.js";
 import { OrderEventModel } from "../../models/order-event.js";
 import { ProductModel } from "../../models/product.js";
+import { ProductionTaskModel } from "../../models/production-task.js";
 import { ReservationModel } from "../../models/reservation.js";
 
 import { readiness } from "./actions/readiness.js";
@@ -28,6 +29,7 @@ export const databaseService = {
       OrderOperationModel.createIndexes(),
       OrderEventModel.createIndexes(),
       ProductModel.createIndexes(),
+      ProductionTaskModel.createIndexes(),
       ReservationModel.createIndexes(),
     ]);
   },
