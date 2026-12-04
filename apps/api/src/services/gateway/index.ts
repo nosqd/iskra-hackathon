@@ -19,7 +19,7 @@ const publicErrors: Record<number, { code: string; message: string }> = {
   400: { code: "BAD_REQUEST", message: "Invalid request" },
   401: { code: "UNAUTHORIZED", message: "Authentication required" },
   403: { code: "FORBIDDEN", message: "Permission denied" },
-  404: { code: "NOT_FOUND", message: "Route not found" },
+  404: { code: "NOT_FOUND", message: "Resource not found" },
   405: { code: "METHOD_NOT_ALLOWED", message: "Method not allowed" },
   413: { code: "PAYLOAD_TOO_LARGE", message: "Request body is too large" },
   415: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Unsupported content type" },
@@ -59,7 +59,7 @@ function noStore(
 export const gatewayService = {
   name: "gateway",
   mixins: [ApiGateway],
-  dependencies: ["health", "session"],
+  dependencies: ["health", "session", "catalog"],
   settings: {
     ip: env.HOST,
     port: env.PORT,
@@ -87,8 +87,12 @@ export const gatewayService = {
       {
         path: "/api",
         mappingPolicy: "restrict",
-        whitelist: ["health.read"],
-        aliases: { "GET health": "health.read" },
+        whitelist: ["health.read", "catalog.list", "catalog.read"],
+        aliases: {
+          "GET health": "health.read",
+          "GET catalog": "catalog.list",
+          "GET catalog/:id": "catalog.read",
+        },
         bodyParsers: { json: false, urlencoded: false },
         onAfterCall: noStore,
       },
