@@ -39,7 +39,7 @@ function digest(value: string) {
 
 function requireGoogle() {
   requireModule("storefront", "public");
-  if (!env.GOOGLE_CLIENT_ID)
+  if (!env.GOOGLE_LOGIN_ENABLED)
     throw new Errors.MoleculerClientError("Google sign-in unavailable", 404, "NOT_FOUND");
 }
 

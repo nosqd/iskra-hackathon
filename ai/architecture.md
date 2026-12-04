@@ -120,8 +120,8 @@ code, stored as a hash. Google can create a Store account or be linked explicitl
 Store account. Google-only accounts recover through Google. Iskra identifies Google users by the
 verified provider subject. Email addresses do not link accounts or import orders.
 
-Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI` together to enable
-Google. Register the exact `/account/google` callback with Google and omit that path from reverse
+Google sign-in is disabled by default. To enable it, set `GOOGLE_LOGIN_ENABLED=true` and provide
+`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REDIRECT_URI`. Register the exact `/account/google` callback with Google and omit that path from reverse
 proxy access logs. The browser flow uses a single-use state, a separate browser proof, PKCE and
 a signed ID token with a matching nonce. Local sign-in and guest checkout work without Google.
 Telegram Mini App keeps its existing signed identity and associated orders.

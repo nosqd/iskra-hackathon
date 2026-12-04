@@ -23,7 +23,7 @@ export const options = {
   params: zodParams(emptyParamsSchema),
   handler() {
     requireModule("storefront", "public");
-    return customerAuthOptionsSchema.parse({ google: Boolean(env.GOOGLE_CLIENT_ID) });
+    return customerAuthOptionsSchema.parse({ google: env.GOOGLE_LOGIN_ENABLED });
   },
 };
 

@@ -99,6 +99,7 @@ const googleRedirectUri = makeValidator<string>((value) => {
 });
 
 const config = cleanEnv(process.env, {
+  GOOGLE_LOGIN_ENABLED: bool({ default: false }),
   GOOGLE_CLIENT_ID: str({ default: "" }),
   GOOGLE_CLIENT_SECRET: str({ default: "" }),
   GOOGLE_REDIRECT_URI: googleRedirectUri({ default: "" }),
@@ -127,7 +128,7 @@ const config = cleanEnv(process.env, {
 });
 
 const google = [config.GOOGLE_CLIENT_ID, config.GOOGLE_CLIENT_SECRET, config.GOOGLE_REDIRECT_URI];
-if (google.some(Boolean) && !google.every(Boolean)) {
+if (config.GOOGLE_LOGIN_ENABLED && !google.every(Boolean)) {
   throw new Error("Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI together");
 }
 

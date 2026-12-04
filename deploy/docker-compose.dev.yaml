@@ -28,6 +28,7 @@ services:
     environment:
       MONGODB_URI: mongodb://mongo:27017/dashboard?directConnection=true
       ISKRA_MODULES: ${ISKRA_MODULES:-}
+      GOOGLE_LOGIN_ENABLED: ${GOOGLE_LOGIN_ENABLED:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-}
