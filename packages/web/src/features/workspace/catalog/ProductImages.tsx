@@ -5,24 +5,6 @@ import { m } from "../../../paraglide/messages.js";
 import { ProductPhoto } from "../../store/components/product-photo";
 import { useCatalogWrite } from "./queries";
 
-function readBase64(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener(
-      "load",
-      () => {
-        const result =
-          typeof reader.result === "string" ? reader.result.split(",", 2)[1] : undefined;
-        if (result) resolve(result);
-        else reject(new DOMException("Unable to read image"));
-      },
-      { once: true },
-    );
-    reader.addEventListener("error", () => reject(reader.error), { once: true });
-    reader.readAsDataURL(file);
-  });
-}
-
 export function ProductImages({ product, close }: { product: Product; close: () => void }) {
   const write = useCatalogWrite();
   const [uploading, setUploading] = useState(false);
@@ -44,16 +26,16 @@ export function ProductImages({ product, close }: { product: Product; close: () 
     try {
       let nextRevision = revision;
       for (const file of files) {
-        const base64 = await readBase64(file);
         const updated = await write.mutateAsync({
           kind: "images",
           id,
-          body: { revision: nextRevision, base64 },
+          revision: nextRevision,
+          file,
         });
         nextRevision = updated.revision;
       }
-    } catch (error) {
-      if (error instanceof DOMException) setInvalidFile(true);
+    } catch {
+      return;
     } finally {
       setUploading(false);
     }

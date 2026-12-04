@@ -1,3 +1,4 @@
+import { startImageUpload } from "./actions/start-image-upload.js";
 import { manageList } from "./actions/manage-list.js";
 import { create } from "./actions/create.js";
 import { update } from "./actions/update.js";
@@ -19,6 +20,7 @@ export const catalogService = {
     create,
     update,
     deactivate,
+    startImageUpload,
     uploadImage,
     updateGallery,
     readImage,

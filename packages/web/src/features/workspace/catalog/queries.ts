@@ -1,6 +1,7 @@
 import {
   managedCatalogSchema,
   productSchema,
+  productImageUploadFormSchema,
   type ProductInput,
   type productGallerySchema,
   type productUpdateSchema,
@@ -30,7 +31,31 @@ type CatalogWrite =
   | { kind: "update"; id: string; body: output<typeof productUpdateSchema> }
   | { kind: "deactivate"; id: string; body: { revision: number } }
   | { kind: "gallery"; id: string; body: output<typeof productGallerySchema> }
-  | { kind: "images"; id: string; body: { revision: number; base64: string } };
+  | { kind: "images"; id: string; revision: number; file: File };
+
+async function uploadProductImage(auth: string, id: string, revision: number, file: File) {
+  const path = `/api/workspace/catalog/${id}/images` as const;
+  const { url, fields, ticket } = await request({
+    method: "POST",
+    path: `${path}/upload-form`,
+    auth,
+    body: { revision },
+    schema: productImageUploadFormSchema,
+  });
+  const form = new FormData();
+  for (const [name, value] of Object.entries(fields)) form.append(name, value);
+  form.append("file", file);
+  const uploaded = await fetch(url, {
+    method: "POST",
+    body: form,
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(90_000),
+  });
+  if (!uploaded.ok)
+    throw new ApiError("IMAGE_UPLOAD_FAILED", "Image upload failed", uploaded.status);
+  return request({ method: "POST", path, auth, body: { ticket }, schema: productSchema });
+}
 
 export function useCatalogWrite() {
   const credentials = useWorkspaceCredentials();
@@ -39,6 +64,14 @@ export function useCatalogWrite() {
   return useMutation({
     ...apiMutationOptions(
       (operation: CatalogWrite) => {
+        if (operation.kind === "images") {
+          return uploadProductImage(
+            credentials.accessToken,
+            operation.id,
+            operation.revision,
+            operation.file,
+          );
+        }
         const common = {
           auth: credentials.accessToken,
           schema: productSchema,

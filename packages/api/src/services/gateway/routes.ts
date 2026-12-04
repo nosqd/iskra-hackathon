@@ -18,7 +18,7 @@ import {
   inventoryCheckResponseSchema,
   inventoryListResponseSchema,
   managedCatalogSchema,
-  maxProductImageBase64Length,
+  productImageUploadFormSchema,
   productGallerySchema,
   productImagePathSchema,
   productImageUploadSchema,
@@ -106,12 +106,7 @@ function requireBearerHeader(
   next();
 }
 
-function route(
-  name: string,
-  endpoints: Record<string, Endpoint>,
-  writes = false,
-  limit: string | number = "64kb",
-): ApiRouteSchema {
+function route(name: string, endpoints: Record<string, Endpoint>, writes = false): ApiRouteSchema {
   const actions = new Map(Object.values(endpoints).map((endpoint) => [endpoint.action, endpoint]));
   const protectedRoute = [...actions.values()].every(
     ({ permission, allowGuest }) => permission && !allowGuest,
@@ -134,7 +129,7 @@ function route(
     mergeParams: false,
     bodyParsers: {
       json: writes && {
-        limit,
+        limit: "64kb",
         inflate: false,
         type: (req) => req.method !== "OPTIONS" && isJson(req),
       },
@@ -312,8 +307,15 @@ export const routes = [
     true,
   ),
   route(
-    "catalog-upload",
+    "protected-write",
     {
+      "POST workspace/catalog/:id/images/upload-form": {
+        action: "catalog.startImageUpload",
+        permission: "catalog:manage",
+        path: idParamsSchema,
+        request: productRevisionSchema,
+        response: productImageUploadFormSchema,
+      },
       "POST workspace/catalog/:id/images": {
         action: "catalog.uploadImage",
         permission: "catalog:manage",
@@ -321,13 +323,6 @@ export const routes = [
         request: productImageUploadSchema,
         response: productSchema,
       },
-    },
-    true,
-    maxProductImageBase64Length + 1024,
-  ),
-  route(
-    "protected-write",
-    {
       "POST workspace/catalog": {
         action: "catalog.create",
         permission: "catalog:manage",

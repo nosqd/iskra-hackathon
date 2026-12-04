@@ -68,7 +68,21 @@ const natsUrl = makeValidator<string>((value) => {
   return value;
 });
 
+const s3UploadOrigin = makeValidator<string>((value) => {
+  if (!value) return value;
+  const parsed = new URL(value);
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(parsed.hostname);
+  if (
+    !(parsed.protocol === "https:" || (local && parsed.protocol === "http:")) ||
+    ![parsed.origin, parsed.origin + "/"].includes(value)
+  ) {
+    throw new Error("Expected an HTTPS S3 upload origin or a loopback HTTP origin");
+  }
+  return parsed.origin;
+});
+
 const config = cleanEnv(process.env, {
+  S3_UPLOAD_ORIGIN: s3UploadOrigin({ default: "" }),
   S3_ENDPOINT: str({ default: "" }),
   S3_BUCKET: str({ default: "" }),
   S3_ACCESS_KEY_ID: str({ default: "" }),
