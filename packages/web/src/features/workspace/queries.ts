@@ -1,4 +1,5 @@
 import {
+  analyticsOverviewSchema,
   createOrderResponseSchema,
   inventoryListResponseSchema,
   orderHistoryResponseSchema,
@@ -53,6 +54,14 @@ export const inventoryOptions = (credentials: Credentials) =>
   readOptions(credentials, "inventory", [], inventoryListResponseSchema);
 export const productionOptions = (credentials: Credentials) =>
   readOptions(credentials, "production", [], productionListResponseSchema);
+
+export const overviewOptions = (credentials: Credentials) =>
+  queryOptions({
+    ...readOptions(credentials, "analytics", ["overview"], analyticsOverviewSchema),
+    staleTime: 10_000,
+    refetchInterval: 15_000,
+    meta: { inlineError: true },
+  });
 
 type OrderOperation = "confirm" | "cancel" | "complete";
 

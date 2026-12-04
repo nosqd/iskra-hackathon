@@ -183,5 +183,13 @@
   "ops_production_question": "Complete production and reserve stock for the order?",
   "ops_finish_production": "Complete production",
   "ops_due_required": "Agree a due date before confirming an order with a shortage.",
-  "ops_production_running": "The order cannot be cancelled while production is in progress."
+  "ops_production_running": "The order cannot be cancelled while production is in progress.",
+  "overview_new_orders": "New orders",
+  "overview_in_progress_orders": "In progress",
+  "overview_ready_orders": "Ready for handover",
+  "overview_completed_orders": "Handed over",
+  "overview_loading": "Loading overview",
+  "overview_failed": "Could not load the overview",
+  "overview_stale": "Could not refresh the overview. Showing the last loaded data.",
+  "overview_no_shortages": "No active shortages"
 }
