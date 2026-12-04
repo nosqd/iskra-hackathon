@@ -27,6 +27,7 @@ export function toOrder(document: HydratedDocument<OrderDocument>): Order {
     desiredDueAt: document.desiredDueAt?.toISOString() ?? null,
     confirmedDueAt: document.confirmedDueAt?.toISOString() ?? null,
     status: document.status,
+    ...(document.inventoryUnchecked && { inventoryUnchecked: true }),
     assigneeId: document.assigneeId?.toHexString() ?? null,
     version: document.version,
     createdAt: document.createdAt.toISOString(),
@@ -38,6 +39,7 @@ export function toTrackingOrder(document: HydratedDocument<OrderDocument>): Trac
   return trackingOrderSchema.parse({
     number: document.number,
     status: document.status,
+    ...(document.inventoryUnchecked && { inventoryUnchecked: true }),
     items: document.items.map(({ name, quantity, unitPriceMinor, lineTotalMinor }) => ({
       name,
       quantity,

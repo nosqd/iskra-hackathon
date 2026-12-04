@@ -1,15 +1,30 @@
-import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, Outlet, redirect } from "@tanstack/react-router";
 import { StoreSessionProvider } from "../features/store/components/store-session-provider";
 import { useStoreSession } from "../features/store/telegram-session";
+import { installationOptions } from "../lib/installation";
 import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/_store")({
-  component: () => (
+  async beforeLoad({ context: { queryClient }, location }) {
+    const { modules } = await queryClient.fetchQuery(installationOptions);
+    if (!modules.includes("storefront")) {
+      if (location.pathname === "/") throw redirect({ to: "/workspace", replace: true });
+      throw notFound();
+    }
+    return { modules };
+  },
+  component: Store,
+});
+
+function Store() {
+  const { modules } = Route.useRouteContext();
+  if (!modules.includes("telegramMiniApp")) return <StoreLayout />;
+  return (
     <StoreSessionProvider>
       <StoreLayout />
     </StoreSessionProvider>
-  ),
-});
+  );
+}
 
 function StoreLayout() {
   const session = useStoreSession();

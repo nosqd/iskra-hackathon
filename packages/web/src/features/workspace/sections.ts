@@ -1,4 +1,4 @@
-import type { BusinessPermission, EmployeeSession } from "@iskra/shared";
+import type { BusinessPermission, EmployeeSession, InstallationModule } from "@iskra/shared";
 import { z } from "zod";
 import { m } from "../../paraglide/messages.js";
 
@@ -18,10 +18,21 @@ export const workspaceSections = {
   "/workspace": { label: m.workspace_overview, permission: "session:read" },
   "/workspace/catalog": { label: m.workspace_catalog, permission: "catalog:manage" },
   "/workspace/orders": { label: m.workspace_orders, permission: "orders:read" },
-  "/workspace/inventory": { label: m.workspace_inventory, permission: "inventory:read" },
-  "/workspace/production": { label: m.workspace_production, permission: "production:read" },
+  "/workspace/inventory": {
+    label: m.workspace_inventory,
+    permission: "inventory:read",
+    module: "inventory",
+  },
+  "/workspace/production": {
+    label: m.workspace_production,
+    permission: "production:read",
+    module: "production",
+  },
   "/workspace/status": { label: m.workspace_status, permission: "session:read" },
-} satisfies Record<WorkspacePath, { label: () => string; permission: BusinessPermission }>;
+} satisfies Record<
+  WorkspacePath,
+  { label: () => string; permission: BusinessPermission; module?: InstallationModule }
+>;
 
 export function getWorkspacePath(matches: readonly { fullPath: string }[]) {
   return matches.reduce<WorkspacePath | undefined>(
@@ -35,6 +46,16 @@ export function canOpenSection(session: EmployeeSession, path: WorkspacePath) {
   return session.permissions.includes(workspaceSections[path].permission);
 }
 
-export function getAllowedSections(session: EmployeeSession) {
-  return workspacePaths.filter((path) => canOpenSection(session, path));
+export function sectionEnabled(path: WorkspacePath, modules: readonly InstallationModule[]) {
+  const section = workspaceSections[path];
+  return !("module" in section) || modules.includes(section.module);
+}
+
+export function getAllowedSections(
+  session: EmployeeSession,
+  modules: readonly InstallationModule[],
+) {
+  return workspacePaths.filter(
+    (path) => sectionEnabled(path, modules) && canOpenSection(session, path),
+  );
 }

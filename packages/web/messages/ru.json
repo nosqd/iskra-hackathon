@@ -231,5 +231,10 @@
   "catalog_remove_photo": "Удалить",
   "catalog_deactivate_confirm": "Снять позицию с витрины?",
   "catalog_deactivate": "Снять с витрины",
-  "catalog_manage_photos": "Фото ({count})"
+  "catalog_manage_photos": "Фото ({count})",
+  "workspace_module_disabled": "Модуль отключён в этой установке",
+  "ops_inventory_unchecked": "Наличие не проверено",
+  "ops_recheck_stock": "Проверить наличие",
+  "ops_recheck_stock_question": "Проверить наличие и зарезервировать товар для этого заказа?",
+  "ops_insufficient_stock": "Недостаточно товара на складе."
 }

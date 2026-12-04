@@ -2,6 +2,7 @@ import type { Health } from "@iskra/shared";
 import { Bot, GrammyError, InlineKeyboard } from "grammy";
 import type { Service, ServiceSchema } from "moleculer";
 import { env } from "../../env.js";
+import { moduleEnabled } from "../../modules.js";
 import { auth } from "./actions/auth.js";
 import { notificationWorker, telegramRequestTimeoutSeconds } from "./notify.js";
 
@@ -14,7 +15,7 @@ export function telegramService(token: string): ServiceSchema {
   return {
     name: "telegram",
     dependencies: ["database", "health"],
-    actions: { auth },
+    actions: { auth, verify: { ...auth, visibility: "public" } },
     events: {
       "order.ready"(this: Service) {
         notifications.wake(this);
@@ -22,7 +23,7 @@ export function telegramService(token: string): ServiceSchema {
     },
     created() {
       bot.chatType("private").command("start", async (ctx) => {
-        if (!storeUrl) {
+        if (!moduleEnabled("telegramMiniApp") || !storeUrl) {
           await ctx.reply("Магазин пока недоступен.");
           return;
         }
@@ -45,7 +46,8 @@ export function telegramService(token: string): ServiceSchema {
       bot.catch(() => this.logger.warn("Telegram update failed"));
     },
     async started() {
-      notifications.start(this);
+      if (moduleEnabled("telegramNotifications")) notifications.start(this);
+      if (!moduleEnabled("telegramMiniApp") && !env.TELEGRAM_STATUS_USER_ID) return;
       void bot.start().catch((error: unknown) => {
         if (error instanceof GrammyError && error.error_code === 409) {
           this.logger.error(

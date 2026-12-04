@@ -90,6 +90,7 @@ const config = cleanEnv(process.env, {
   HOST: host({ default: "127.0.0.1" }),
   PORT: port({ default: 3000 }),
   MONGODB_URI: mongoUri(),
+  ISKRA_MODULES: str({ default: "" }),
   JWT_ISSUER: url(),
   JWT_AUDIENCE: required(),
   JWT_SECRET: jwtSecret(),

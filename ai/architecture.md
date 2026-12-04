@@ -80,3 +80,28 @@ The eight-hour customer session has a separate signing key, audience, and token
 type. Guest checkout remains available and retains opaque tracking links.
 Telegram checkout attaches orders to the authenticated customer. The customer
 orders endpoint returns the latest 50 Telegram orders for that customer.
+
+## Installation modules
+
+`GET /api/installation` returns the enabled modules without deployment secrets. Workspace,
+accounts, orders, audit, and the internal catalog are required. The API validates the module list
+and dependencies before serving requests. A blank `ISKRA_MODULES` uses the last successful profile
+from MongoDB. For a database without a profile, it starts with the store, stock, production, sales,
+and oversight enabled. Telegram defaults to enabled when a bot token is set. A NATS installation
+shares its profile across nodes. To enable Telegram there, set the modules explicitly on all
+replicas and configure the bot token on one node.
+
+Set `ISKRA_MODULES` to an explicit comma-separated list to change profiles. Stop all API replicas
+that use the database, apply the same value to each replica, then start them. MongoDB remains
+running. The API rejects invalid dependencies and refuses to disable inventory with active
+reservations, production with active tasks or orders, and Telegram notifications with active
+deliveries. Complete or cancel affected work on the original profile before switching.
+Use the same procedure to enable modules again.
+
+- Full profile without Telegram: `workspace,accounts,orders,audit,catalog,sales,storefront,inventory,production,control`.
+- Full profile with Telegram: add `telegramMiniApp,telegramNotifications` and configure the bot.
+- Sales profile: `workspace,accounts,orders,audit,catalog,sales`. The Store routes return
+  not found, and the home page opens Workspace or employee sign-in. Previously issued tracking
+  links keep working. Managers can create orders using the authenticated catalog. Confirmation
+  stops at `CONFIRMED` with unchecked stock. When stock is enabled again, a manager can check
+  availability and continue the order through the usual workflow.

@@ -17,6 +17,7 @@ import {
   inventoryCheckRequestSchema,
   inventoryCheckResponseSchema,
   inventoryListResponseSchema,
+  installationSchema,
   managedCatalogSchema,
   productImageUploadFormSchema,
   productGallerySchema,
@@ -40,12 +41,14 @@ import {
   updateOrderRequestSchema,
   versionRequestSchema,
   type BusinessPermission,
+  type InstallationModule,
 } from "@iskra/shared";
 import { Errors, type Context } from "moleculer";
 import type { ApiRouteSchema, IncomingRequest } from "moleculer-web";
 import { z, type ZodType } from "zod";
 import { authenticateBearer, requireAccess, type RequestMeta } from "../../auth.js";
 import { authenticateCustomer, requireCustomer } from "../../customer-auth.js";
+import { requireModule } from "../../modules.js";
 import { parseRequest } from "../../validation.js";
 import { rateLimitKey } from "./rate-limit.js";
 
@@ -57,6 +60,7 @@ interface Endpoint {
   permission?: BusinessPermission;
   allowGuest?: boolean;
   customer?: "required" | "allowed";
+  publicModule?: InstallationModule;
   idempotent?: boolean;
   image?: boolean;
 }
@@ -138,6 +142,7 @@ function route(name: string, endpoints: Record<string, Endpoint>, writes = false
     use: protectedRoute ? [requireBearerHeader] : [],
     async onBeforeCall(ctx: Context<unknown, RequestMeta>, _route, req) {
       const endpoint = getEndpoint(req);
+      if (endpoint.publicModule) requireModule(endpoint.publicModule, "public");
       await authorize(ctx, req, endpoint);
 
       const { params, query, body }: { params: unknown; query: unknown; body: unknown } =
@@ -180,6 +185,11 @@ function route(name: string, endpoints: Record<string, Endpoint>, writes = false
 
 export const routes = [
   route("public-read", {
+    "GET installation/storefront": {
+      action: "installation.storefront",
+      response: emptyParamsSchema,
+    },
+    "GET installation": { action: "installation.read", response: installationSchema },
     "GET health": { action: "health.read", response: healthSchema },
     "GET catalog": {
       action: "catalog.list",
@@ -211,11 +221,24 @@ export const routes = [
   route("customer-read", {
     "GET customer/orders": {
       action: "orders.customerList",
+      publicModule: "telegramMiniApp",
       customer: "required",
       response: customerOrdersSchema,
     },
   }),
   route("protected-read", {
+    "GET workspace/catalog/products": {
+      action: "catalog.workspaceList",
+      permission: "catalog:read",
+      request: catalogListRequestSchema,
+      response: catalogListResponseSchema,
+    },
+    "GET workspace/catalog/:id/images/:imageId": {
+      action: "catalog.workspaceImage",
+      permission: "catalog:manage",
+      path: productImagePathSchema,
+      response: z.string(),
+    },
     "GET workspace/catalog": {
       action: "catalog.manageList",
       permission: "catalog:manage",
@@ -300,6 +323,7 @@ export const routes = [
       },
       "POST auth/telegram": {
         action: "telegram.auth",
+        publicModule: "telegramMiniApp",
         request: telegramAuthRequestSchema,
         response: telegramAuthResponseSchema,
       },

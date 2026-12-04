@@ -33,6 +33,8 @@ function errorMessage(error: unknown) {
   if (error instanceof ApiError) {
     if (error.status === 401) return m.request_authenticate();
     if (error.status === 403) return m.request_forbidden();
+    if (error.code === "MODULE_DISABLED") return m.workspace_module_disabled();
+    if (error.code === "INSUFFICIENT_STOCK") return m.ops_insufficient_stock();
     if (error.code === "DUE_DATE_REQUIRED") return m.ops_due_required();
     if (error.code === "PRODUCTION_RUNNING") return m.ops_production_running();
     if (error.status === 409) return m.request_conflict();

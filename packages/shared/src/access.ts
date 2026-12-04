@@ -7,6 +7,7 @@ export const businessPermissionSchema = z.enum([
   "session:read",
   "dashboard:manage",
   "catalog:manage",
+  "catalog:read",
   "orders:read",
   "orders:create",
   "orders:manage",
@@ -22,15 +23,30 @@ export type BusinessPermission = z.infer<typeof businessPermissionSchema>;
 export const employeeRolePermissions = {
   viewer: ["session:read"],
   admin: businessPermissionSchema.options,
-  manager: ["session:read", "orders:read", "orders:create", "orders:manage", "inventory:read"],
+  manager: [
+    "session:read",
+    "catalog:read",
+    "orders:read",
+    "orders:create",
+    "orders:manage",
+    "inventory:read",
+  ],
   operations: [
     "session:read",
+    "catalog:read",
     "orders:read",
     "inventory:read",
     "production:read",
     "production:manage",
   ],
-  leader: ["session:read", "orders:read", "inventory:read", "production:read", "analytics:read"],
+  leader: [
+    "session:read",
+    "catalog:read",
+    "orders:read",
+    "inventory:read",
+    "production:read",
+    "analytics:read",
+  ],
 } as const satisfies Record<EmployeeRole, readonly BusinessPermission[]>;
 
 export const employeeSessionSchema = z.strictObject({

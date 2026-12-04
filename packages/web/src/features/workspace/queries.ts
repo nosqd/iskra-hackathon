@@ -1,5 +1,6 @@
 import {
   analyticsOverviewSchema,
+  catalogListResponseSchema,
   createOrderResponseSchema,
   inventoryListResponseSchema,
   orderHistoryResponseSchema,
@@ -41,6 +42,19 @@ function readOptions<T>(
       }),
   });
 }
+
+export const internalCatalogOptions = ({ id, accessToken }: Credentials) =>
+  queryOptions({
+    queryKey: ["workspace", id, "catalog", "products"],
+    queryFn: ({ signal }) =>
+      request({
+        method: "GET",
+        path: "/api/workspace/catalog/products",
+        auth: accessToken,
+        schema: catalogListResponseSchema,
+        signal,
+      }),
+  });
 
 export const ordersOptions = (credentials: Credentials) =>
   readOptions(credentials, "orders", [], orderListResponseSchema);

@@ -7,6 +7,7 @@ import {
 import type { ActionSchema, Context } from "moleculer";
 import { requireAccess, type RequestMeta } from "../../../auth.js";
 import { OrderModel } from "../../../models/order.js";
+import { moduleEnabled } from "../../../modules.js";
 import { zodParams } from "../../../validation.js";
 
 interface OverviewAggregation {
@@ -48,7 +49,7 @@ export const overview = {
       inProgressOrders: (counts.get("CONFIRMED") ?? 0) + (counts.get("IN_PRODUCTION") ?? 0),
       readyOrders: counts.get("READY") ?? 0,
       completedOrders: counts.get("COMPLETED") ?? 0,
-      shortages: snapshot?.shortages ?? [],
+      shortages: moduleEnabled("production") ? (snapshot?.shortages ?? []) : [],
     });
   },
 } satisfies ActionSchema;

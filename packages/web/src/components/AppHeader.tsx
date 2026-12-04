@@ -1,8 +1,9 @@
 import { UserOutlined } from "@ant-design/icons";
-import { useQueries } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Button, Dropdown, theme } from "antd";
 import { useState } from "react";
+import { installationOptions } from "../lib/installation";
 import { getCredentials, isExpired, sessionOptions } from "../lib/session";
 import { m } from "../paraglide/messages.js";
 
@@ -24,7 +25,11 @@ export function AppHeader() {
     credentials && !isExpired(credentials) ? [sessionOptions(credentials)] : [];
   const [session] = useQueries({ queries });
   const hasWorkspace = !session?.isError && session?.data?.permissions.includes("session:read");
-  const home = getSectionHome(pathname);
+  const { data: installation } = useQuery(installationOptions);
+  const storefront = installation?.modules.includes("storefront");
+  const section = getSectionHome(pathname);
+  const home = section === "/" && !storefront ? "/workspace" : section;
+  const paths = storefront ? sectionPaths : sectionPaths.filter((path) => path !== "/");
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const onLoginPage = pathname.replace(/\/+$/, "") === "/workspace/login";
@@ -57,7 +62,7 @@ export function AppHeader() {
               onOpenChange={setMenuOpen}
               menu={{
                 selectedKeys: [home],
-                items: sectionPaths.map((path) => ({
+                items: paths.map((path) => ({
                   key: path,
                   label: sections[path](),
                   onClick: () => {

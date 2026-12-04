@@ -7,6 +7,7 @@ type AuditedField =
   | "confirmedDueAt"
   | "contact"
   | "desiredDueAt"
+  | "inventoryUnchecked"
   | "items"
   | "source"
   | "status"

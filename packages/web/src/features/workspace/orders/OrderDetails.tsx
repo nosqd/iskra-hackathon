@@ -1,5 +1,6 @@
-import { canTransitionOrderStatus, type Order, type OrderItem } from "@iskra/shared";
+import { canEditOrder, canTransitionOrderStatus, type Order, type OrderItem } from "@iskra/shared";
 import { useQuery } from "@tanstack/react-query";
+import { useRouteContext } from "@tanstack/react-router";
 import { Alert, Button, Descriptions, Popconfirm, Space, Table, Tag } from "antd";
 import { useState } from "react";
 import { m } from "../../../paraglide/messages.js";
@@ -43,19 +44,25 @@ const orderActions = [
 
 function OrderActions({ order, edit }: { order: Order; edit: () => void }) {
   const write = useWorkspaceWrite();
+  const { modules } = useRouteContext({ from: "/workspace/_protected" });
+  const recheck =
+    order.status === "CONFIRMED" && order.inventoryUnchecked && modules.includes("inventory");
   return (
     <Space wrap>
-      {order.status === "NEW" && (
+      {canEditOrder(order) && (
         <Button disabled={write.isPending} onClick={edit}>
           {m.ops_edit()}
         </Button>
       )}
       {orderActions
-        .filter(({ status }) => canTransitionOrderStatus(order.status, status))
+        .filter(
+          ({ action, status }) =>
+            (action === "confirm" && recheck) || canTransitionOrderStatus(order.status, status),
+        )
         .map(({ action, label, question }) => (
           <Popconfirm
             key={action}
-            title={question()}
+            title={action === "confirm" && recheck ? m.ops_recheck_stock_question() : question()}
             disabled={write.isPending}
             onConfirm={() =>
               write.submit({
@@ -71,7 +78,7 @@ function OrderActions({ order, edit }: { order: Order; edit: () => void }) {
               danger={action === "cancel"}
               type={action === "cancel" ? "default" : "primary"}
             >
-              {label()}
+              {action === "confirm" && recheck ? m.ops_recheck_stock() : label()}
             </Button>
           </Popconfirm>
         ))}
@@ -147,6 +154,8 @@ function OrderTasks({ order }: { order: Order }) {
 export function OrderDetails({ id, canManage }: { id: string; canManage: boolean }) {
   const credentials = useWorkspaceCredentials();
   const query = useQuery(orderOptions(credentials, id));
+  const { modules } = useRouteContext({ from: "/workspace/_protected" });
+  const inventory = modules.includes("inventory");
   const [editing, setEditing] = useState(false);
   const order = query.data;
   if (query.isError)
@@ -158,11 +167,13 @@ export function OrderDetails({ id, canManage }: { id: string; canManage: boolean
       />
     );
   if (!order) return <p>{m.workspace_session_loading()}</p>;
-  if (editing && canManage && order.status === "NEW") {
+  if (editing && canManage && canEditOrder(order)) {
     return <OrderForm key={order.version} order={order} close={() => setEditing(false)} />;
   }
+  const unchecked = order.inventoryUnchecked || (!inventory && order.status === "NEW");
   return (
     <div className="flex flex-col gap-4">
+      {unchecked && <Alert type="info" title={m.ops_inventory_unchecked()} />}
       <Descriptions
         title={order.number}
         column={{ xs: 1, sm: 2 }}
@@ -200,10 +211,12 @@ export function OrderDetails({ id, canManage }: { id: string; canManage: boolean
           { title: m.ops_quantity(), dataIndex: "quantity" },
           { title: m.ops_unit_price(), render: (_, line) => formatPrice(line.unitPriceMinor) },
           { title: m.ops_total(), render: (_, line) => formatPrice(line.lineTotalMinor) },
-          { title: m.ops_shortage(), dataIndex: "shortageQuantity" },
+          ...(inventory && !unchecked
+            ? [{ title: m.ops_shortage(), dataIndex: "shortageQuantity" }]
+            : []),
         ]}
       />
-      <OrderTasks order={order} />
+      {modules.includes("production") && <OrderTasks order={order} />}
       <OrderHistory id={id} />
     </div>
   );

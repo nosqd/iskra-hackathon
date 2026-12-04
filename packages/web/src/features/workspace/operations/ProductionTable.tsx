@@ -4,10 +4,10 @@ import { Link } from "@tanstack/react-router";
 import { Alert, Button, Popconfirm, Select, Table, Tag } from "antd";
 import { sessionOptions } from "../../../lib/session";
 import { m } from "../../../paraglide/messages.js";
-import { catalogOptions } from "../../store/queries/catalog";
 import { formatDate, productionStatusLabels } from "../labels";
 import {
   ordersOptions,
+  internalCatalogOptions,
   productionOptions,
   useWorkspaceCredentials,
   useWorkspaceWrite,
@@ -24,7 +24,7 @@ export function ProductionTable({
   const { data: session } = useSuspenseQuery(sessionOptions(credentials));
   const production = useQuery(productionOptions(credentials));
   const orders = useQuery(ordersOptions(credentials));
-  const catalog = useQuery(catalogOptions);
+  const catalog = useQuery(internalCatalogOptions(credentials));
   const write = useWorkspaceWrite();
   const orderById = new Map(orders.data?.map((order) => [order.id, order]));
   const products = new Map(catalog.data?.map((product) => [product.id, product.name]));

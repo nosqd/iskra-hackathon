@@ -8,9 +8,9 @@ import { sessionOptions } from "../../../lib/session";
 import { m } from "../../../paraglide/messages.js";
 
 export const Route = createFileRoute("/workspace/_protected/")({
-  loader: ({ context: { queryClient, credentials } }) => {
+  loader: ({ context: { queryClient, credentials, modules } }) => {
     const session = queryClient.getQueryData(sessionOptions(credentials).queryKey);
-    if (session?.permissions.includes("analytics:read")) {
+    if (modules.includes("control") && session?.permissions.includes("analytics:read")) {
       void queryClient.prefetchQuery(overviewOptions(credentials));
     }
   },
@@ -26,10 +26,10 @@ const roleLabels = {
 } satisfies Record<EmployeeRole, () => string>;
 
 function OverviewPage() {
-  const { credentials } = Route.useRouteContext();
+  const { credentials, modules } = Route.useRouteContext();
   const { data: session } = useSuspenseQuery(sessionOptions(credentials));
 
-  if (session.permissions.includes("analytics:read")) {
+  if (modules.includes("control") && session.permissions.includes("analytics:read")) {
     return (
       <section>
         <h1 className="mt-0">{m.workspace_overview()}</h1>

@@ -15,6 +15,7 @@ import { requireCustomer } from "../../../customer-auth.js";
 import { CustomerModel } from "../../../models/customer.js";
 import { OrderOperationModel } from "../../../models/order-operation.js";
 import { OrderModel } from "../../../models/order.js";
+import { moduleEnabled, requireModule } from "../../../modules.js";
 import { zodParams } from "../../../validation.js";
 import { appendOrderEvent } from "../audit.js";
 import { toTrackingOrder } from "../order.js";
@@ -58,6 +59,8 @@ export const create = {
     }
     const actor = ctx.meta.user ? requireAccess(ctx.meta.user, "orders:create") : null;
     const customerSession = ctx.meta.customer ? requireCustomer(ctx.meta.customer) : null;
+    if (actor) requireModule("sales");
+    else requireModule(customerSession ? "telegramMiniApp" : "storefront", "public");
     const source = actor ? "CRM" : customerSession ? "TELEGRAM" : "WEB";
     const scope = actor
       ? `CRM:${actor.id}`
@@ -113,6 +116,7 @@ export const create = {
           desiredDueAt: ctx.params.desiredDueAt ? new Date(ctx.params.desiredDueAt) : null,
           confirmedDueAt: null,
           status: "NEW",
+          inventoryUnchecked: !moduleEnabled("inventory"),
           assigneeId: null,
           version: 0,
         }).save({ session });

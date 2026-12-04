@@ -231,5 +231,10 @@
   "catalog_remove_photo": "Remove",
   "catalog_deactivate_confirm": "Remove this item from the storefront?",
   "catalog_deactivate": "Deactivate",
-  "catalog_manage_photos": "Photos ({count})"
+  "catalog_manage_photos": "Photos ({count})",
+  "workspace_module_disabled": "This module is disabled for this installation",
+  "ops_inventory_unchecked": "Stock availability not checked",
+  "ops_recheck_stock": "Check stock",
+  "ops_recheck_stock_question": "Check availability and reserve stock for this order?",
+  "ops_insufficient_stock": "There is insufficient stock for this order."
 }

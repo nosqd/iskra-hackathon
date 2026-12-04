@@ -6,14 +6,18 @@ export function ProductPhoto({
   productId,
   imageId,
   name,
+  source,
 }: {
   productId: string;
   imageId?: string | null;
+  source?: string | null;
   name: string;
 }) {
   const { token } = theme.useToken();
-  const [failedId, setFailedId] = useState<string>();
-  const showImage = imageId && imageId !== failedId;
+  const [failedSource, setFailedSource] = useState<string>();
+  const url =
+    source === undefined && imageId ? `/api/catalog/${productId}/images/${imageId}` : source;
+  const showImage = url && url !== failedSource;
 
   return (
     <div
@@ -26,11 +30,11 @@ export function ProductPhoto({
     >
       {showImage ? (
         <img
-          src={`/api/catalog/${productId}/images/${imageId}`}
+          src={url}
           alt={name}
           loading="lazy"
           className="h-full w-full object-contain"
-          onError={() => setFailedId(imageId)}
+          onError={() => setFailedSource(url)}
         />
       ) : (
         <span className="text-center text-sm">{m.catalog_no_photo()}</span>

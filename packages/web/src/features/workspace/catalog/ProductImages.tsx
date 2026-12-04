@@ -1,9 +1,11 @@
 import { maxProductImageBytes, maxProductImages, type Product } from "@iskra/shared";
+import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Modal, Popconfirm, Tag } from "antd";
 import { useState, type ChangeEvent } from "react";
 import { m } from "../../../paraglide/messages.js";
 import { ProductPhoto } from "../../store/components/product-photo";
-import { useCatalogWrite } from "./queries";
+import { useWorkspaceCredentials } from "../queries";
+import { useCatalogWrite, workspaceImageOptions } from "./queries";
 
 export function ProductImages({ product, close }: { product: Product; close: () => void }) {
   const write = useCatalogWrite();
@@ -88,7 +90,7 @@ export function ProductImages({ product, close }: { product: Product; close: () 
         {invalidFile && <Alert type="error" title={m.catalog_invalid_upload()} />}
         {imageIds.map((imageId, index) => (
           <div className="grid grid-cols-[7rem_1fr] items-start gap-3" key={imageId}>
-            <ProductPhoto productId={id} imageId={imageId} name={product.name} />
+            <WorkspacePhoto productId={id} imageId={imageId} name={product.name} />
             <div className="flex flex-wrap items-center gap-2">
               <Button size="small" disabled={busy || index === 0} onClick={() => move(index, -1)}>
                 {m.catalog_move_up()}
@@ -125,5 +127,26 @@ export function ProductImages({ product, close }: { product: Product; close: () 
         ))}
       </div>
     </Modal>
+  );
+}
+
+function WorkspacePhoto({
+  productId,
+  imageId,
+  name,
+}: {
+  productId: string;
+  imageId: string;
+  name: string;
+}) {
+  const credentials = useWorkspaceCredentials();
+  const { data } = useQuery(workspaceImageOptions(credentials, productId, imageId));
+
+  return (
+    <ProductPhoto
+      productId={productId}
+      name={name}
+      source={data ? `data:image/webp;base64,${data}` : null}
+    />
   );
 }
