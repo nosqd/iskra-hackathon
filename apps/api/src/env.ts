@@ -84,3 +84,9 @@ export function readAccountProvisioningEnv() {
     EMPLOYEE_PASSWORD: required(),
   });
 }
+
+export function readDemoSeedEnv() {
+  return cleanEnv(process.env, {
+    DEMO_EMPLOYEE_PASSWORD: required(),
+  });
+}

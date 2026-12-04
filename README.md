@@ -20,6 +20,8 @@ pnpm dev
 
 ## Вход сотрудников
 
+Для демонстрации задайте `DEMO_EMPLOYEE_PASSWORD` (15–256 символов) в окружении и запустите `pnpm --filter @project/api seed:demo`. Повторный запуск добавляет только отсутствующие записи. Команда создаёт синтетического клиента, сотрудников `demo.manager`, `demo.operations`, `demo.admin`, четыре товара и две услуги. У `DEMO-CHAIR` 100 штук на складе, 60 зарезервировано: запрос ещё на 50 показывает дефицит 10. Для явного восстановления исходных данных в разработке запустите `pnpm --filter @project/api seed:demo --reset`; в production этот режим запрещён. Пароль не храните в репозитории.
+
 Чтобы создать сотрудника или заменить его роль и пароль, задайте `EMPLOYEE_SUBJECT`, `EMPLOYEE_ROLE` и `EMPLOYEE_PASSWORD` в окружении команды и запустите `pnpm --filter @project/api account:upsert`. В собранном API доступна команда `node dist/provision-account.js`. Пароль длиной от 15 до 256 символов передавайте через защищённое окружение, вне файлов репозитория. Доступны роли `viewer`, `manager`, `operations`, `leader` и `admin`.
 
 Отправьте `subject` и `password` в JSON на `POST /api/session/login`. Ответ содержит `accessToken`, `expiresAt` и `session`. Токен действует 30 минут. Передавайте его как `Authorization: Bearer <accessToken>` для `GET /api/session` и других защищённых запросов. Выпущенный настроенным издателем JWT также принимается при наличии сотрудника с тем же `subject` в MongoDB.
