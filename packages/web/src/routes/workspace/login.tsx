@@ -5,13 +5,28 @@ import { useState } from "react";
 import { z } from "zod";
 import { workspacePathSchema } from "../../features/workspace/sections";
 import { ApiError } from "../../lib/api";
-import { getCredentials, signIn } from "../../lib/session";
+import {
+  clearSession,
+  getCredentials,
+  isExpired,
+  isSessionRejected,
+  sessionOptions,
+  signIn,
+} from "../../lib/session";
 import { m } from "../../paraglide/messages.js";
 
 export const Route = createFileRoute("/workspace/login")({
   validateSearch: z.object({ next: workspacePathSchema.optional().catch(undefined) }),
-  beforeLoad: ({ search }) => {
-    if (getCredentials()) throw redirect({ to: search.next ?? "/workspace", replace: true });
+  beforeLoad: ({ context: { queryClient }, location, search }) => {
+    const destination = getLoginDestination(location.state, search.next);
+    const credentials = getCredentials();
+    if (!credentials) return { destination };
+    const error = queryClient.getQueryState(sessionOptions(credentials).queryKey)?.error;
+    if (isExpired(credentials) || isSessionRejected(error)) {
+      clearSession(queryClient, credentials);
+      return { destination };
+    }
+    throw redirect({ href: destination, replace: true });
   },
   head: () => ({ meta: [{ title: m.workspace_sign_in_title() }] }),
   component: LoginPage,
@@ -21,7 +36,7 @@ function LoginPage() {
   const [form] = Form.useForm<EmployeeLoginRequest>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
-  const { next } = Route.useSearch();
+  const { destination } = Route.useRouteContext();
   const navigate = Route.useNavigate();
 
   async function submit(values: EmployeeLoginRequest) {
@@ -36,7 +51,7 @@ function LoginPage() {
     try {
       await signIn(parsed.data);
       form.resetFields();
-      await navigate({ to: next ?? "/workspace", replace: true });
+      await navigate({ href: destination, replace: true });
     } catch (failure) {
       setError(loginErrorMessage(failure));
     } finally {
@@ -78,6 +93,19 @@ function LoginPage() {
       </Card>
     </main>
   );
+}
+
+const loginIntentSchema = z.object({ loginReturnTo: z.string().optional() });
+
+function getLoginDestination(state: unknown, next?: string) {
+  const fallback = next ?? "/workspace";
+  const path = loginIntentSchema.safeParse(state).data?.loginReturnTo;
+  if (!path?.startsWith("/")) return fallback;
+  const url = URL.parse(path, window.location.origin);
+  if (!url || url.origin !== window.location.origin || url.pathname.startsWith("//"))
+    return fallback;
+  if (url.pathname.replace(/\/+$/, "") === "/workspace/login") return fallback;
+  return `${url.pathname}${url.search}${url.hash}`;
 }
 
 function loginErrorMessage(error: unknown) {

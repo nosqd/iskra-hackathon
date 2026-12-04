@@ -4,6 +4,7 @@
   "section_status": "Status",
   "section_workspace": "Workspace",
   "section_menu": "Iskra sections",
+  "account_menu": "Account menu",
   "section_title": "{brand} {section}",
   "footer_status": "Status: {state}",
   "footer_health_ok": "OK",

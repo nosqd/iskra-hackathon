@@ -1,9 +1,12 @@
+import { UserOutlined } from "@ant-design/icons";
 import { useQueries } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Button, Dropdown, theme } from "antd";
 import { useState } from "react";
 import { getCredentials, isExpired, sessionOptions } from "../lib/session";
 import { m } from "../paraglide/messages.js";
+
+const sectionPaths = ["/", "/status", "/workspace"] as const;
 
 const sections = {
   "/": m.section_store,
@@ -13,7 +16,8 @@ const sections = {
 
 export function AppHeader() {
   const { token } = theme.useToken();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const location = useRouterState({ select: (state) => state.location });
+  const { pathname, href } = location;
   const navigate = useNavigate();
   const credentials = getCredentials();
   const queries: ReturnType<typeof sessionOptions>[] =
@@ -22,8 +26,8 @@ export function AppHeader() {
   const hasWorkspace = !session?.isError && session?.data?.permissions.includes("session:read");
   const home = getSectionHome(pathname);
   const [menuOpen, setMenuOpen] = useState(false);
-  const visibleSections: (keyof typeof sections)[] = ["/", "/status"];
-  if (hasWorkspace) visibleSections.push("/workspace");
+  const [accountOpen, setAccountOpen] = useState(false);
+  const onLoginPage = pathname.replace(/\/+$/, "") === "/workspace/login";
 
   return (
     <header
@@ -46,36 +50,38 @@ export function AppHeader() {
           >
             {m.app_title()}
           </Link>
-          <Dropdown
-            trigger={["click"]}
-            open={menuOpen}
-            onOpenChange={setMenuOpen}
-            menu={{
-              selectedKeys: [home],
-              items: visibleSections.map((path) => ({
-                key: path,
-                label: sections[path](),
-                onClick: () => {
-                  setMenuOpen(false);
-                  void navigate({ to: path });
-                },
-              })),
-            }}
-          >
-            <Button
-              type="text"
-              size="middle"
-              aria-label={m.section_menu()}
-              aria-haspopup="menu"
-              aria-expanded={menuOpen}
-              icon={
-                <span
-                  aria-hidden="true"
-                  className="mb-1 inline-block size-1.5 rotate-45 border-0 border-r border-b border-solid"
-                />
-              }
-            />
-          </Dropdown>
+          {hasWorkspace && (
+            <Dropdown
+              trigger={["click"]}
+              open={menuOpen}
+              onOpenChange={setMenuOpen}
+              menu={{
+                selectedKeys: [home],
+                items: sectionPaths.map((path) => ({
+                  key: path,
+                  label: sections[path](),
+                  onClick: () => {
+                    setMenuOpen(false);
+                    void navigate({ to: path });
+                  },
+                })),
+              }}
+            >
+              <Button
+                type="text"
+                size="middle"
+                aria-label={m.section_menu()}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                icon={
+                  <span
+                    aria-hidden="true"
+                    className="mb-1 inline-block size-1.5 rotate-45 border-0 border-r border-b border-solid"
+                  />
+                }
+              />
+            </Dropdown>
+          )}
           {home !== "/" && (
             <Link
               to={home}
@@ -86,15 +92,52 @@ export function AppHeader() {
             </Link>
           )}
         </div>
-        {home === "/" && (
-          <Link
-            to="/cart"
-            className="inline-flex min-h-11 items-center"
-            style={{ color: token.colorLink }}
+        <div className="flex items-center gap-2">
+          {home === "/" && (
+            <Link
+              to="/cart"
+              className="inline-flex min-h-11 items-center"
+              style={{ color: token.colorLink }}
+            >
+              {m.cart_title()}
+            </Link>
+          )}
+          <Dropdown
+            trigger={["click"]}
+            open={accountOpen}
+            onOpenChange={setAccountOpen}
+            menu={{
+              onClick: () => setAccountOpen(false),
+              items: [
+                hasWorkspace
+                  ? { key: "account", label: <Link to="/workspace">{m.section_workspace()}</Link> }
+                  : {
+                      key: "sign-in",
+                      label: onLoginPage ? (
+                        m.workspace_sign_in()
+                      ) : (
+                        <Link
+                          to="/workspace/login"
+                          state={(previous) => ({ ...previous, loginReturnTo: href })}
+                        >
+                          {m.workspace_sign_in()}
+                        </Link>
+                      ),
+                      disabled: onLoginPage,
+                    },
+              ],
+            }}
           >
-            {m.cart_title()}
-          </Link>
-        )}
+            <Button
+              type="text"
+              aria-label={m.account_menu()}
+              aria-haspopup="menu"
+              aria-expanded={accountOpen}
+              icon={<UserOutlined />}
+              disabled={session?.isPending ?? false}
+            />
+          </Dropdown>
+        </div>
       </div>
     </header>
   );

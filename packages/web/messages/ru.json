@@ -4,6 +4,7 @@
   "section_status": "Статус",
   "section_workspace": "Кабинет",
   "section_menu": "Разделы Iskra",
+  "account_menu": "Меню пользователя",
   "section_title": "{brand} {section}",
   "footer_status": "Status: {state}",
   "footer_health_ok": "OK",
