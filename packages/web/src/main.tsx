@@ -6,7 +6,7 @@ import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useTelegramColorScheme } from "./features/store/telegram";
 import { ApiError } from "./lib/api";
-import { useUiState } from "./lib/ui-state";
+import { ThemeModeContext, useUiState } from "./lib/ui-state";
 import { m } from "./paraglide/messages.js";
 import { getLocale, getTextDirection } from "./paraglide/runtime.js";
 import { routeTree } from "./routeTree.gen";
@@ -67,7 +67,8 @@ function Dashboard() {
 
 function Providers() {
   const browserTheme = useUiState((state) => state.themeMode);
-  const themeMode = useTelegramColorScheme() ?? browserTheme;
+  const telegramTheme = useTelegramColorScheme();
+  const themeMode = browserTheme ?? telegramTheme ?? "light";
   return (
     <ConfigProvider
       componentSize="small"
@@ -75,7 +76,9 @@ function Providers() {
       theme={{ algorithm: themeMode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm }}
     >
       <App component={false}>
-        <Dashboard />
+        <ThemeModeContext.Provider value={themeMode}>
+          <Dashboard />
+        </ThemeModeContext.Provider>
       </App>
     </ConfigProvider>
   );

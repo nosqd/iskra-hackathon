@@ -1,6 +1,5 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { Segmented, theme, Typography } from "antd";
-import { useUiState } from "../lib/ui-state";
+import { theme, Typography } from "antd";
 import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/workspace")({
@@ -10,12 +9,10 @@ export const Route = createFileRoute("/workspace")({
 
 function WorkspaceLayout() {
   const { token } = theme.useToken();
-  const themeMode = useUiState((state) => state.themeMode);
-  const setThemeMode = useUiState((state) => state.setThemeMode);
 
   return (
     <div
-      className="flex min-h-dvh flex-col"
+      className="flex flex-1 flex-col"
       style={{
         background: token.colorBgLayout,
         color: token.colorText,
@@ -36,15 +33,6 @@ function WorkspaceLayout() {
             <Link to="/" style={{ color: token.colorLink }}>
               {m.back_to_catalog()}
             </Link>
-            <Segmented
-              aria-label={m.theme_label()}
-              value={themeMode}
-              onChange={setThemeMode}
-              options={[
-                { value: "light", label: m.theme_light() },
-                { value: "dark", label: m.theme_dark() },
-              ]}
-            />
           </div>
         </div>
       </header>

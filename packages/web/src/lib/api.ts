@@ -75,6 +75,7 @@ export function apiMutationOptions<TData, TVariables>(
 
 export const healthOptions = queryOptions({
   queryKey: ["health"],
+  meta: { inlineError: true },
   queryFn: ({ signal }) =>
     request({ method: "GET", path: "/api/health", schema: healthSchema, signal }),
   staleTime: 10_000,

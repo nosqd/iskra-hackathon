@@ -1,6 +1,5 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
-import { Segmented, theme, Typography } from "antd";
-import { useUiState } from "../lib/ui-state";
+import { theme, Typography } from "antd";
 import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/_technical")({
@@ -9,11 +8,9 @@ export const Route = createFileRoute("/_technical")({
 
 function DashboardShell() {
   const { token } = theme.useToken();
-  const themeMode = useUiState((state) => state.themeMode);
-  const setThemeMode = useUiState((state) => state.setThemeMode);
 
   return (
-    <div className="min-h-dvh" style={{ background: token.colorBgLayout, color: token.colorText }}>
+    <div>
       <header
         style={{
           background: token.colorBgContainer,
@@ -24,15 +21,6 @@ function DashboardShell() {
           <Link to="/status">
             <Typography.Text strong>{m.app_title()}</Typography.Text>
           </Link>
-          <Segmented
-            aria-label={m.theme_label()}
-            value={themeMode}
-            onChange={setThemeMode}
-            options={[
-              { value: "light", label: m.theme_light() },
-              { value: "dark", label: m.theme_dark() },
-            ]}
-          />
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-5 py-6">

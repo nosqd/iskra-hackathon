@@ -2,20 +2,20 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
-.store-layout {
+.app-layout {
   min-height: 100dvh;
-  box-sizing: border-box;
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 
-.telegram-mini-app .store-layout {
+.telegram-mini-app .app-layout {
   min-height: var(--tg-viewport-stable-height, 100dvh);
-  color-scheme: var(--tg-color-scheme, light);
-  padding-top: calc(
-    max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) +
-      var(--tg-content-safe-area-inset-top, 0px)
-  );
+}
+
+.app-footer {
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
+.telegram-mini-app .app-footer {
   padding-right: calc(
     max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px)) +
       var(--tg-content-safe-area-inset-right, 0px)
@@ -23,6 +23,27 @@
   padding-bottom: calc(
     max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) +
       var(--tg-content-safe-area-inset-bottom, 0px)
+  );
+  padding-left: calc(
+    max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) +
+      var(--tg-content-safe-area-inset-left, 0px)
+  );
+}
+
+.store-layout {
+  box-sizing: border-box;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) 0
+    env(safe-area-inset-left, 0px);
+}
+
+.telegram-mini-app .store-layout {
+  padding-top: calc(
+    max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) +
+      var(--tg-content-safe-area-inset-top, 0px)
+  );
+  padding-right: calc(
+    max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px)) +
+      var(--tg-content-safe-area-inset-right, 0px)
   );
   padding-left: calc(
     max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) +
