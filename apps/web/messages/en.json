@@ -27,5 +27,16 @@
   "request_invalid": "Check the information you entered and try again.",
   "request_rate_limited": "Too many requests. Wait a moment and try again.",
   "page_not_found": "Page not found",
-  "back_to_status": "Back to service status"
+  "back_to_catalog": "Back to catalog",
+  "store_name": "Iskra",
+  "store_navigation": "Store navigation",
+  "catalog_title": "Catalog",
+  "catalog_page_title": "Catalog · Iskra",
+  "catalog_product": "Product",
+  "catalog_service": "Service",
+  "catalog_sku": "SKU {sku}",
+  "catalog_loading": "Loading catalog",
+  "catalog_empty": "There are no products or services yet",
+  "catalog_load_failed": "Could not load catalog",
+  "catalog_retry": "Try again"
 }
