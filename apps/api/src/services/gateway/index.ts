@@ -1,18 +1,10 @@
-import { isIP } from "node:net";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Service, ServiceSchema } from "moleculer";
 import ApiGateway, { type ApiSettingsSchema } from "moleculer-web";
 import { env } from "../../env.js";
 import { sendError } from "./errors.js";
+import { rateLimitKey } from "./rate-limit.js";
 import { routes } from "./routes.js";
-
-function rateLimitKey(req: IncomingMessage): string {
-  const forwardedIp = req.headers["x-forwarded-for"];
-  if (env.TRUST_PROXY && typeof forwardedIp === "string" && isIP(forwardedIp)) {
-    return forwardedIp;
-  }
-  return req.socket.remoteAddress ?? "unknown";
-}
 
 export const gatewayService = {
   name: "gateway",

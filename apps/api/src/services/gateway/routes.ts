@@ -6,6 +6,9 @@ import {
   catalogReadResponseSchema,
   createOrderRequestSchema,
   createOrderResponseSchema,
+  employeeLoginRequestSchema,
+  employeeLoginResponseSchema,
+  employeeSessionSchema,
   emptyParamsSchema,
   healthSchema,
   idempotencyKeySchema,
@@ -20,7 +23,6 @@ import {
   orderSchema,
   productionListResponseSchema,
   productionTaskSchema,
-  sessionSchema,
   telegramAuthRequestSchema,
   telegramAuthResponseSchema,
   trackingOrderSchema,
@@ -32,8 +34,9 @@ import {
 import { Errors, type Context } from "moleculer";
 import type { ApiRouteSchema, IncomingRequest } from "moleculer-web";
 import type { ZodType } from "zod";
-import { authenticateBearer, type RequestMeta } from "../../auth.js";
+import { authenticateBearer, requireAccess, type RequestMeta } from "../../auth.js";
 import { parseRequest } from "../../validation.js";
+import { rateLimitKey } from "./rate-limit.js";
 
 interface Endpoint {
   action: string;
@@ -54,10 +57,7 @@ async function authorize(
   if (!permission || (allowGuest && req.headers.authorization === undefined)) return;
 
   const user = await authenticateBearer(req.headers.authorization);
-  if (!user.permissions.some((granted) => granted === permission)) {
-    throw new Errors.MoleculerClientError("Permission denied", 403, "FORBIDDEN");
-  }
-  ctx.meta.user = user;
+  ctx.meta.user = requireAccess(user, permission);
 }
 
 function isJson(req: IncomingMessage): boolean {
@@ -164,7 +164,11 @@ export const routes = [
     },
   }),
   route("protected-read", {
-    "GET session": { action: "session.read", permission: "session:read", response: sessionSchema },
+    "GET session": {
+      action: "session.read",
+      permission: "session:read",
+      response: employeeSessionSchema,
+    },
     "GET orders": {
       action: "orders.list",
       permission: "orders:read",
@@ -199,6 +203,20 @@ export const routes = [
       response: analyticsOverviewSchema,
     },
   }),
+  {
+    ...route(
+      "employee-login",
+      {
+        "POST session/login": {
+          action: "session.login",
+          request: employeeLoginRequestSchema,
+          response: employeeLoginResponseSchema,
+        },
+      },
+      true,
+    ),
+    rateLimit: { window: 60_000, limit: 10, headers: true, key: rateLimitKey },
+  },
   route(
     "public-write",
     {

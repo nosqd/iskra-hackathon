@@ -56,3 +56,11 @@ export const env = cleanEnv(process.env, {
   MOLECULER_NODE_ID: str({ default: "" }),
   TELEGRAM_BOT_TOKEN: telegramToken({ default: "" }),
 });
+
+export function readAccountProvisioningEnv() {
+  return cleanEnv(process.env, {
+    EMPLOYEE_SUBJECT: required(),
+    EMPLOYEE_ROLE: required(),
+    EMPLOYEE_PASSWORD: required(),
+  });
+}
