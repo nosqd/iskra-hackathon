@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ServiceBroker } from "moleculer";
 import { env } from "./env.js";
+import { catalogService } from "./services/catalog/index.js";
 import { databaseService } from "./services/database/index.js";
 import { gatewayService } from "./services/gateway/index.js";
 import { healthService } from "./services/health/index.js";
@@ -15,6 +16,7 @@ const broker = new ServiceBroker({
   }),
 });
 broker.createService(databaseService);
+broker.createService(catalogService);
 broker.createService(healthService);
 broker.createService(sessionService);
 broker.createService(gatewayService);
