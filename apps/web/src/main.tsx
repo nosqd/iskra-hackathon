@@ -1,6 +1,7 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { App, ConfigProvider, theme } from "antd";
+import ruRU from "antd/locale/ru_RU";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ApiError } from "./lib/api";
@@ -19,7 +20,12 @@ declare module "@tanstack/react-router" {
 }
 
 function makeRouter(queryClient: QueryClient) {
-  return createRouter({ routeTree, context: { queryClient }, defaultPreload: "intent" });
+  return createRouter({
+    routeTree,
+    context: { queryClient },
+    defaultPreload: "intent",
+    defaultPreloadStaleTime: 0,
+  });
 }
 
 function errorMessage(error: unknown) {
@@ -57,6 +63,7 @@ function Providers() {
   return (
     <ConfigProvider
       componentSize="small"
+      locale={ruRU}
       theme={{ algorithm: themeMode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm }}
     >
       <App component={false}>

@@ -4,11 +4,15 @@ The pnpm workspace has three packages. `apps/api` owns the Moleculer broker, RES
 
 ## Runtime boundaries
 
-The gateway exposes explicit REST aliases under `/api`. Valid requests and their responses use shared contracts. Public errors have the shape `{ error: { code, message, details? } }` with a stable string code. Unknown server failures use a generic message.
+Each Moleculer service is registered from `apps/api/src/services/<name>/index.ts`. Put owned actions in `services/<name>/actions/<action>.ts`. Lifecycle-only services need no action modules. The gateway exposes explicit REST aliases under `/api`. Valid requests and their responses use shared contracts. Public errors have the shape `{ error: { code, message, details? } }` with a stable string code. Unknown server failures use a generic message.
 
 JWTs use HS256 with an explicit issuer, audience, subject, and expiry. A trusted issuer supplies tokens. The gateway loads the principal and role from MongoDB using the verified subject. Protected actions enforce roles and permissions from broker metadata. The scaffold includes a protected session endpoint to exercise that boundary.
 
-The initial UI renders service health. The route owns its URL filter and prefetches Query data. Ant Design owns presentation. Tailwind supplies layout and Zustand stores theme preference. English is the initial Paraglide locale.
+The `/status` route owns its URL filter, prefetches Query data, and refreshes the snapshot while visible. Ant Design owns presentation. Tailwind supplies layout and Zustand stores theme preference. Russian is the default Paraglide locale.
+
+`GET /api/health` reads the local broker's node registry with advertised services. It groups known instances by versioned service name, reports one status per node, and marks a service partially available when some instances are unavailable. Registry availability reflects discovery and heartbeat state. Instances lost unexpectedly remain visible while Moleculer retains their last advertisement. A graceful scale-down withdraws the stopped instances from the registry. Database instances also report their Mongoose connection state through a bounded, node-targeted readiness action. Only the public status fields leave the gateway. The response retains the original API and database summary in `components`.
+
+A broker runs independently by default. Brokers sharing a NATS URL and namespace discover each other when `MOLECULER_NATS_URL` is set. Place the transporter behind a private, authenticated network boundary. A broker generates a unique node ID on startup unless an ID is supplied.
 
 The grammY service polls only when configured. Its status command calls a broker action. Run one polling replica for each bot token. The optional AI SDK service is reserved for a future dashboard feature with a defined output contract.
 

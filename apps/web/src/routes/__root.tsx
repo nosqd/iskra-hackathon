@@ -1,17 +1,15 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, Link, Outlet } from "@tanstack/react-router";
-import { Result, Segmented, theme, Typography } from "antd";
+import { Card, Segmented, theme, Typography } from "antd";
 import { useUiState } from "../lib/ui-state";
 import { m } from "../paraglide/messages.js";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   component: DashboardShell,
   notFoundComponent: () => (
-    <Result
-      status="404"
-      title={m.page_not_found()}
-      extra={<Link to="/">{m.back_to_dashboard()}</Link>}
-    />
+    <Card title={<h1 className="m-0">{m.page_not_found()}</h1>}>
+      <Link to="/status">{m.back_to_status()}</Link>
+    </Card>
   ),
 });
 
@@ -29,7 +27,9 @@ function DashboardShell() {
         }}
       >
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3">
-          <Typography.Text strong>{m.app_title()}</Typography.Text>
+          <Link to="/status">
+            <Typography.Text strong>{m.app_title()}</Typography.Text>
+          </Link>
           <Segmented
             aria-label={m.theme_label()}
             value={themeMode}

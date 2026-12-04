@@ -1,6 +1,6 @@
 # iskra
 
-Requires Node.js 24, pnpm 11.25.0, and Docker Compose.
+Нужны Node.js 24, pnpm 11.25.0 и Docker Compose.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -9,13 +9,15 @@ cp .env.example .env
 openssl rand -hex 32
 ```
 
-Set `JWT_SECRET` in `.env` to the generated value. Run MongoDB and the development servers.
+Запишите сгенерированный ключ в `JWT_SECRET` в файле `.env`. Запустите MongoDB и серверы разработки.
 
 ```sh
 docker compose -f deploy/docker-compose.dev.yaml up -d mongo
 pnpm dev
 ```
 
-Open [the dashboard](http://127.0.0.1:5173). `GET /api/health` is public. `GET /api/session` requires a bearer token from the configured issuer and an account in MongoDB with a matching `subject` and a `viewer` or `admin` role. Set `TELEGRAM_BOT_TOKEN` to enable the bot.
+[Статус сервисов](http://127.0.0.1:5173/status) показывает сервисы Moleculer и их экземпляры. Сводка также доступна через `GET /api/health`. Для `GET /api/session` нужен JWT настроенного издателя и запись с тем же `subject` и ролью `viewer` или `admin` в MongoDB.
 
-Run `pnpm check` to verify the workspace or `pnpm build` to verify and build it. To run both images locally, use `docker compose -f deploy/docker-compose.dev.yaml up --build` and open [the container dashboard](http://127.0.0.1:8081).
+Для нескольких узлов укажите одинаковые `MOLECULER_NATS_URL` и `MOLECULER_NAMESPACE` в их окружении. Если задаёте `MOLECULER_NODE_ID` вручную, используйте отдельное значение для каждого узла. Задайте `TELEGRAM_BOT_TOKEN` на одном узле, чтобы включить Telegram-бота.
+
+`pnpm check` запускает проверки, а `pnpm build` — проверки и сборку. Для запуска обоих контейнеров выполните `docker compose -f deploy/docker-compose.dev.yaml up --build` и откройте [страницу статуса](http://127.0.0.1:8081/status).

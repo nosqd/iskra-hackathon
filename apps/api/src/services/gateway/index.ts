@@ -3,9 +3,9 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { apiErrorSchema } from "@project/shared";
 import { Errors, type Context, type ServiceSchema } from "moleculer";
 import ApiGateway, { type ApiSettingsSchema } from "moleculer-web";
-import { authenticateBearer, requireAccess, type RequestMeta } from "../auth.js";
-import { env } from "../env.js";
-import { sessionRoles } from "./session.service.js";
+import { authenticateBearer, requireAccess, type RequestMeta } from "../../auth.js";
+import { env } from "../../env.js";
+import { sessionRoles } from "../session/actions/read.js";
 
 function rateLimitKey(req: IncomingMessage): string {
   const forwardedIp = req.headers["x-forwarded-for"];
@@ -45,6 +45,17 @@ function sendError(_req: IncomingMessage, res: ServerResponse, error: unknown) {
   res.end(JSON.stringify(apiErrorSchema.parse(payload)));
 }
 
+function noStore(
+  _ctx: Context,
+  _route: unknown,
+  _req: IncomingMessage,
+  res: ServerResponse,
+  data: unknown,
+) {
+  res.setHeader("Cache-Control", "no-store");
+  return data;
+}
+
 export const gatewayService = {
   name: "gateway",
   mixins: [ApiGateway],
@@ -71,16 +82,7 @@ export const gatewayService = {
         authentication: true,
         authorization: true,
         bodyParsers: { json: false, urlencoded: false },
-        onAfterCall(
-          _ctx: Context,
-          _route: unknown,
-          _req: IncomingMessage,
-          res: ServerResponse,
-          data: unknown,
-        ) {
-          res.setHeader("Cache-Control", "no-store");
-          return data;
-        },
+        onAfterCall: noStore,
       },
       {
         path: "/api",
@@ -88,6 +90,7 @@ export const gatewayService = {
         whitelist: ["health.read"],
         aliases: { "GET health": "health.read" },
         bodyParsers: { json: false, urlencoded: false },
+        onAfterCall: noStore,
       },
     ],
   },

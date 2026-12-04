@@ -30,5 +30,6 @@ async function get<T>(path: string, schema: z.ZodType<T>, signal: AbortSignal): 
 export const healthOptions = queryOptions({
   queryKey: ["health"],
   queryFn: ({ signal }) => get("/api/health", healthSchema, signal),
-  staleTime: 15_000,
+  staleTime: 10_000,
+  refetchInterval: 15_000,
 });

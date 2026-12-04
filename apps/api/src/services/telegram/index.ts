@@ -1,7 +1,7 @@
 import type { Health } from "@project/shared";
 import { Bot } from "grammy";
 import type { ServiceSchema } from "moleculer";
-import { env } from "../env.js";
+import { env } from "../../env.js";
 
 export function telegramService(token: string): ServiceSchema {
   const bot = new Bot(token);
@@ -11,8 +11,12 @@ export function telegramService(token: string): ServiceSchema {
     dependencies: ["health"],
     created() {
       bot.command("status", async (ctx) => {
-        const { components } = await this.broker.call<Health>("health.read");
-        await ctx.reply(components.map(({ name, status }) => `${name}: ${status}`).join("\n"));
+        const { services } = await this.broker.call<Health>("health.read");
+        const lines = services.map(({ fullName, instances }) => {
+          const available = instances.filter(({ status }) => status === "available").length;
+          return `${fullName} — доступно ${available} из ${instances.length}`;
+        });
+        await ctx.reply(lines.join("\n") || "Нет зарегистрированных сервисов");
       });
       bot.catch(() => this.logger.warn("Telegram update failed"));
     },

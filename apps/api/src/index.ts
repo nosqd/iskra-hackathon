@@ -1,11 +1,19 @@
+import { randomUUID } from "node:crypto";
 import { ServiceBroker } from "moleculer";
-import { databaseService } from "./services/database.service.js";
-import { gatewayService } from "./services/gateway.service.js";
-import { healthService } from "./services/health.service.js";
-import { sessionService } from "./services/session.service.js";
-import { telegram } from "./services/telegram.service.js";
+import { env } from "./env.js";
+import { databaseService } from "./services/database/index.js";
+import { gatewayService } from "./services/gateway/index.js";
+import { healthService } from "./services/health/index.js";
+import { sessionService } from "./services/session/index.js";
+import { telegram } from "./services/telegram/index.js";
 
-const broker = new ServiceBroker();
+const broker = new ServiceBroker({
+  nodeID: env.MOLECULER_NODE_ID || randomUUID(),
+  namespace: env.MOLECULER_NAMESPACE,
+  ...(env.MOLECULER_NATS_URL && {
+    transporter: { type: "NATS", options: { url: env.MOLECULER_NATS_URL } },
+  }),
+});
 broker.createService(databaseService);
 broker.createService(healthService);
 broker.createService(sessionService);

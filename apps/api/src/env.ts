@@ -32,6 +32,15 @@ const telegramToken = makeValidator<string>((value) => {
   return value;
 });
 
+const natsUrl = makeValidator<string>((value) => {
+  if (!value) return value;
+  const parsed = new URL(value);
+  if (!["nats:", "tls:"].includes(parsed.protocol) || !parsed.hostname) {
+    throw new Error("Expected a NATS URL");
+  }
+  return value;
+});
+
 export const env = cleanEnv(process.env, {
   HOST: host({ default: "127.0.0.1" }),
   PORT: port({ default: 3000 }),
@@ -42,5 +51,8 @@ export const env = cleanEnv(process.env, {
   CORS_ORIGINS: corsOrigins(),
   TRUST_PROXY: bool({ default: false }),
   NODE_ENV: str({ choices: ["development", "test", "production"], default: "development" }),
+  MOLECULER_NATS_URL: natsUrl({ default: "" }),
+  MOLECULER_NAMESPACE: required({ default: "iskra" }),
+  MOLECULER_NODE_ID: str({ default: "" }),
   TELEGRAM_BOT_TOKEN: telegramToken({ default: "" }),
 });
