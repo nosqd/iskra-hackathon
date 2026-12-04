@@ -1,0 +1,35 @@
+{
+  "name": "@project/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "generate": "tsr generate && paraglide-js compile --project ./project.inlang",
+    "typecheck": "pnpm generate && tsc --noEmit"
+  },
+  "dependencies": {
+    "@project/shared": "workspace:*",
+    "@tanstack/react-query": "^5.108.4",
+    "@tanstack/react-router": "^1.170.46",
+    "antd": "^6.7.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@inlang/paraglide-js": "^3.3.0",
+    "@inlang/plugin-message-format": "4.5.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/router-cli": "^1.168.1",
+    "@tanstack/router-plugin": "^1.170.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.1"
+  }
+}

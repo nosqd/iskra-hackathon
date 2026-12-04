@@ -1,0 +1,52 @@
+{
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "ignorePatterns": [
+    ".agents/**",
+    "**/src/paraglide/**",
+    "**/routeTree.gen.ts",
+    "**/project.inlang/cache/**"
+  ],
+  "rules": {
+    "eslint/max-depth": [
+      "error",
+      {
+        "max": 2
+      }
+    ],
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-expect-error": true,
+        "ts-ignore": true,
+        "ts-nocheck": true
+      }
+    ],
+    "node/no-process-env": "error",
+    "react/jsx-no-literals": [
+      "error",
+      {
+        "noStrings": true,
+        "ignoreProps": true
+      }
+    ],
+    "eslint/no-underscore-dangle": [
+      "error",
+      {
+        "allow": ["_id"]
+      }
+    ],
+    "react/react-in-jsx-scope": "off"
+  },
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "node", "jsx-a11y"],
+  "overrides": [
+    {
+      "files": ["apps/api/src/env.ts"],
+      "rules": {
+        "node/no-process-env": "off"
+      }
+    }
+  ]
+}

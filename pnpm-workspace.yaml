@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+
+allowBuilds:
+  esbuild: true
+  lefthook: true
+
+minimumReleaseAgeExclude:
+  - "@inlang/paraglide-js@3.3.0"

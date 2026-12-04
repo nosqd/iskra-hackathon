@@ -1,0 +1,79 @@
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { RouterProvider, createRouter } from "@tanstack/react-router";
+import { App, ConfigProvider, theme } from "antd";
+import { StrictMode, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { ApiError } from "./lib/api";
+import { useUiState } from "./lib/ui-state";
+import { m } from "./paraglide/messages.js";
+import { getLocale, getTextDirection } from "./paraglide/runtime.js";
+import { routeTree } from "./routeTree.gen";
+import "./index.css";
+
+type DashboardRouter = ReturnType<typeof makeRouter>;
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: DashboardRouter;
+  }
+}
+
+function makeRouter(queryClient: QueryClient) {
+  return createRouter({ routeTree, context: { queryClient }, defaultPreload: "intent" });
+}
+
+function errorMessage(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return m.request_authenticate();
+    if (error.status === 403) return m.request_forbidden();
+    if (error.status === 429) return m.request_rate_limited();
+  }
+  return m.request_try_again();
+}
+
+function Dashboard() {
+  const { notification } = App.useApp();
+  const [{ queryClient, router }] = useState(() => {
+    const onError = (error: unknown) => {
+      notification.error({ title: m.request_failed(), description: errorMessage(error) });
+    };
+    const client = new QueryClient({
+      queryCache: new QueryCache({ onError }),
+      mutationCache: new MutationCache({ onError }),
+      defaultOptions: { queries: { retry: false } },
+    });
+    return { queryClient: client, router: makeRouter(client) };
+  });
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
+}
+
+function Providers() {
+  const themeMode = useUiState((state) => state.themeMode);
+  return (
+    <ConfigProvider
+      componentSize="small"
+      theme={{ algorithm: themeMode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm }}
+    >
+      <App component={false}>
+        <Dashboard />
+      </App>
+    </ConfigProvider>
+  );
+}
+
+document.documentElement.lang = getLocale();
+document.documentElement.dir = getTextDirection();
+document.title = m.app_title();
+const root = document.getElementById("root");
+if (!root) throw new Error("Missing root element");
+
+createRoot(root).render(
+  <StrictMode>
+    <Providers />
+  </StrictMode>,
+);

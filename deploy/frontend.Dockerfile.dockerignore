@@ -1,0 +1,12 @@
+.git
+.agents
+.github
+ai
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+apps/web/src/paraglide
+apps/web/src/routeTree.gen.ts
+apps/web/project.inlang/cache
+apps/web/project.inlang/project_id

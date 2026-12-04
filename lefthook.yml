@@ -1,0 +1,10 @@
+pre-commit:
+  commands:
+    format:
+      glob: "*.{cjs,css,html,js,json,jsx,md,mjs,ts,tsx,yaml,yml}"
+      exclude: '(^|/)(\.agents|paraglide)/|routeTree\.gen\.ts$|(^|/)pnpm-lock\.yaml$'
+      run: pnpm exec oxfmt --check -- {staged_files}
+    lint:
+      glob: "*.{cjs,js,jsx,mjs,ts,tsx}"
+      exclude: '(^|/)(\.agents|paraglide)/|routeTree\.gen\.ts$'
+      run: pnpm exec oxlint --deny-warnings --report-unused-disable-directives-severity error -- {staged_files}

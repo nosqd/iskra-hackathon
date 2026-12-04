@@ -1,0 +1,9 @@
+{
+  "ignorePatterns": [
+    ".agents/**",
+    "**/src/paraglide/**",
+    "**/routeTree.gen.ts",
+    "**/project.inlang/cache/**",
+    "pnpm-lock.yaml"
+  ]
+}
