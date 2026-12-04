@@ -124,40 +124,48 @@ async function seed(): Promise<void> {
     { upsert: true, returnDocument: "after" },
   ).exec();
   if (!customer) throw new Error("Demo customer was not saved");
+  const orderValues = {
+    number: demoOrderNumber,
+    source: "CRM",
+    customerId: customer._id,
+    contact: demoContact,
+    items: [
+      {
+        productId: chair._id,
+        sku: chair.sku,
+        name: chair.name,
+        type: chair.type,
+        quantity: 60,
+        unitPriceMinor: chair.priceMinor,
+        lineTotalMinor: chair.priceMinor * 60,
+        shortageQuantity: 0,
+      },
+    ],
+    totalMinor: chair.priceMinor * 60,
+    desiredDueAt: null,
+    confirmedDueAt: null,
+    status: "CONFIRMED",
+    assigneeId: null,
+    version: 0,
+  };
   const order = await OrderModel.findOneAndUpdate(
     { number: demoOrderNumber },
-    {
-      $setOnInsert: {
-        number: demoOrderNumber,
-        source: "CRM",
-        customerId: customer._id,
-        contact: demoContact,
-        items: [
-          {
-            productId: chair._id,
-            sku: chair.sku,
-            name: chair.name,
-            type: chair.type,
-            quantity: 60,
-            unitPriceMinor: chair.priceMinor,
-            lineTotalMinor: chair.priceMinor * 60,
-            shortageQuantity: 0,
-          },
-        ],
-        totalMinor: chair.priceMinor * 60,
-        desiredDueAt: null,
-        confirmedDueAt: null,
-        status: "CONFIRMED",
-        assigneeId: null,
-        version: 0,
-      },
-    },
+    reset ? { $set: orderValues } : { $setOnInsert: orderValues },
     { upsert: true, returnDocument: "after" },
   ).exec();
   if (!order) throw new Error("Demo order was not saved");
   await ReservationModel.updateOne(
     { orderId: order._id, productId: chair._id, status: "ACTIVE" },
-    { $setOnInsert: { orderId: order._id, productId: chair._id, quantity: 60, status: "ACTIVE" } },
+    reset
+      ? { $set: { quantity: 60 } }
+      : {
+          $setOnInsert: {
+            orderId: order._id,
+            productId: chair._id,
+            quantity: 60,
+            status: "ACTIVE",
+          },
+        },
     { upsert: true },
   );
   console.log("Demo data ready. DEMO-CHAIR has 100 on hand, 60 reserved, 40 available.");
