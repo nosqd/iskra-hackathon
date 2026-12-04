@@ -200,6 +200,7 @@
   "telegram_reopen": "Reopen the store from the bot or try again.",
   "workspace_catalog": "Catalog",
   "catalog_no_photo": "No photo",
+  "catalog_photo_credits": "Photo credits",
   "catalog_gallery": "Product gallery",
   "catalog_previous_photo": "Previous",
   "catalog_next_photo": "Next",

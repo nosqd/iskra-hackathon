@@ -200,6 +200,7 @@
   "telegram_reopen": "Откройте магазин заново через бота или повторите попытку.",
   "workspace_catalog": "Каталог",
   "catalog_no_photo": "Нет фото",
+  "catalog_photo_credits": "Источники фотографий",
   "catalog_gallery": "Галерея товара",
   "catalog_previous_photo": "Предыдущее",
   "catalog_next_photo": "Следующее",

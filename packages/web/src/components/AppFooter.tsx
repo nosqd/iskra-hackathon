@@ -21,7 +21,15 @@ export function AppFooter() {
       }}
     >
       <div className="mx-auto flex min-h-14 max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 sm:px-6">
-        <HealthLink />
+        <div className="flex flex-wrap items-center gap-x-4">
+          <HealthLink />
+          <a
+            href="/photo-credits.html"
+            style={{ color: token.colorTextSecondary, fontSize: token.fontSizeSM }}
+          >
+            {m.catalog_photo_credits()}
+          </a>
+        </div>
         <Segmented
           aria-label={m.theme_label()}
           value={themeMode}

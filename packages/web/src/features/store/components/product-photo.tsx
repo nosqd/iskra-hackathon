@@ -23,7 +23,7 @@ export function ProductPhoto({
     <div
       className="flex aspect-[4/3] items-center justify-center overflow-hidden"
       style={{
-        background: token.colorFillQuaternary,
+        background: token.colorFill,
         color: token.colorTextSecondary,
         borderRadius: token.borderRadius,
       }}
