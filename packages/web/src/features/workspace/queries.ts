@@ -1,0 +1,136 @@
+import {
+  createOrderResponseSchema,
+  inventoryListResponseSchema,
+  orderHistoryResponseSchema,
+  orderListResponseSchema,
+  orderSchema,
+  productionListResponseSchema,
+  productionTaskSchema,
+  type CreateOrderRequest,
+  type UpdateOrderRequest,
+} from "@iskra/shared";
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useRouteContext } from "@tanstack/react-router";
+import { useRef } from "react";
+import type { z } from "zod";
+import { ApiError, apiMutationOptions, request } from "../../lib/api";
+
+type Credentials = ReturnType<typeof useWorkspaceCredentials>;
+type WorkspaceResource = "orders" | "inventory" | "production" | "analytics";
+
+export function useWorkspaceCredentials() {
+  return useRouteContext({ from: "/workspace/_protected" }).credentials;
+}
+
+function readOptions<T>(
+  credentials: Credentials,
+  resource: WorkspaceResource,
+  suffix: string[],
+  schema: z.ZodType<T>,
+) {
+  return queryOptions({
+    queryKey: ["workspace", credentials.id, resource, ...suffix],
+    queryFn: ({ signal }) =>
+      request({
+        method: "GET",
+        path: `/api/${[resource, ...suffix].join("/")}`,
+        auth: credentials.accessToken,
+        schema,
+        signal,
+      }),
+  });
+}
+
+export const ordersOptions = (credentials: Credentials) =>
+  readOptions(credentials, "orders", [], orderListResponseSchema);
+export const orderOptions = (credentials: Credentials, id: string) =>
+  readOptions(credentials, "orders", [id], orderSchema);
+export const historyOptions = (credentials: Credentials, id: string) =>
+  readOptions(credentials, "orders", [id, "history"], orderHistoryResponseSchema);
+export const orderTasksOptions = (credentials: Credentials, id: string) =>
+  readOptions(credentials, "orders", [id, "production"], productionListResponseSchema);
+export const inventoryOptions = (credentials: Credentials) =>
+  readOptions(credentials, "inventory", [], inventoryListResponseSchema);
+export const productionOptions = (credentials: Credentials) =>
+  readOptions(credentials, "production", [], productionListResponseSchema);
+
+type OrderOperation = "confirm" | "cancel" | "complete";
+
+type WorkspaceWrite =
+  | { kind: "create"; body: CreateOrderRequest }
+  | { kind: "update"; id: string; body: UpdateOrderRequest }
+  | { kind: "order"; id: string; action: OrderOperation; version: number }
+  | { kind: "production"; id: string; version: number };
+
+export function useWorkspaceWrite() {
+  const credentials = useWorkspaceCredentials();
+  const client = useQueryClient();
+  const queryKey = ["workspace", credentials.id];
+  const last = useRef<{ signature: string; key: string }>(null);
+  const busy = useRef(false);
+  const mutation = useMutation({
+    ...apiMutationOptions(
+      async (operation: WorkspaceWrite & { key: string }) => {
+        const common = { auth: credentials.accessToken, idempotencyKey: operation.key };
+        switch (operation.kind) {
+          case "create":
+            return request({
+              ...common,
+              method: "POST",
+              path: "/api/orders",
+              body: operation.body,
+              schema: createOrderResponseSchema,
+            });
+          case "update":
+            return request({
+              ...common,
+              method: "PATCH",
+              path: `/api/orders/${operation.id}`,
+              body: operation.body,
+              schema: orderSchema,
+            });
+          case "order":
+            return request({
+              ...common,
+              method: "POST",
+              path: `/api/orders/${operation.id}/${operation.action}`,
+              body: { version: operation.version },
+              schema: orderSchema,
+            });
+          case "production":
+            return request({
+              ...common,
+              method: "POST",
+              path: `/api/production/${operation.id}/complete`,
+              body: { version: operation.version },
+              schema: productionTaskSchema,
+            });
+        }
+      },
+      () => [queryKey],
+    ),
+    async onError(error) {
+      if (error instanceof ApiError && error.status === 409)
+        await client.invalidateQueries({ queryKey });
+    },
+  });
+
+  async function submit(operation: WorkspaceWrite, onSuccess?: () => void) {
+    if (busy.current) return;
+    const signature = JSON.stringify(operation);
+    if (last.current?.signature !== signature)
+      last.current = { signature, key: crypto.randomUUID() };
+    busy.current = true;
+    try {
+      await mutation.mutateAsync({ ...operation, key: last.current.key });
+      last.current = null;
+      onSuccess?.();
+    } catch {
+      return;
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  return { isPending: mutation.isPending, submit };
+}

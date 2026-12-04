@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import { env } from "../../env.js";
 import { AccountModel } from "../../models/account.js";
 import { CustomerModel } from "../../models/customer.js";
+import { InventoryAllocationModel } from "../../models/inventory-allocation.js";
+import { ReadyIntentModel } from "../../models/ready-intent.js";
 import { InventoryItemModel } from "../../models/inventory-item.js";
 import { OrderModel } from "../../models/order.js";
 import { OrderOperationModel } from "../../models/order-operation.js";
@@ -25,6 +27,8 @@ export const databaseService = {
       AccountModel.createIndexes(),
       CustomerModel.createIndexes(),
       InventoryItemModel.createIndexes(),
+      InventoryAllocationModel.createIndexes(),
+      ReadyIntentModel.createIndexes(),
       OrderModel.createIndexes(),
       OrderOperationModel.createIndexes(),
       OrderEventModel.createIndexes(),

@@ -45,6 +45,7 @@ export const orderEventSchema = z.strictObject({
     "CREATED",
     "UPDATED",
     "CONFIRMED",
+    "PRODUCTION_PLANNED",
     "PRODUCTION_COMPLETED",
     "READY",
     "COMPLETED",

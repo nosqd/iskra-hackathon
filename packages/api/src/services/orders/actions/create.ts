@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   createOrderRequestSchema,
   createOrderResponseSchema,
@@ -11,36 +11,14 @@ import {
 import { Errors, type ActionSchema, type Context } from "moleculer";
 import mongoose from "mongoose";
 import { requireAccess, type RequestMeta } from "../../../auth.js";
-import { env } from "../../../env.js";
 import { CustomerModel } from "../../../models/customer.js";
 import { OrderOperationModel } from "../../../models/order-operation.js";
 import { OrderModel } from "../../../models/order.js";
-import { ProductModel } from "../../../models/product.js";
 import { zodParams } from "../../../validation.js";
 import { appendOrderEvent } from "../audit.js";
 import { toTrackingOrder } from "../order.js";
-
-const encryptionKey = createHash("sha256")
-  .update("iskra-order-replay-v1")
-  .update(env.JWT_SECRET)
-  .digest();
-
-function encryptResponse(response: CreateOrderResponse): string {
-  const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", encryptionKey, iv);
-  const encrypted = Buffer.concat([cipher.update(JSON.stringify(response)), cipher.final()]);
-  return [iv, cipher.getAuthTag(), encrypted].map((part) => part.toString("base64url")).join(".");
-}
-
-function decryptResponse(value: string): CreateOrderResponse {
-  const [iv, tag, encrypted] = value.split(".").map((part) => Buffer.from(part, "base64url"));
-  if (!iv || !tag || !encrypted) throw new Error("Invalid encrypted order response");
-  const decipher = createDecipheriv("aes-256-gcm", encryptionKey, iv);
-  decipher.setAuthTag(tag);
-  return createOrderResponseSchema.parse(
-    JSON.parse(Buffer.concat([decipher.update(encrypted), decipher.final()]).toString("utf8")),
-  );
-}
+import { priceItems } from "../pricing.js";
+import { decryptResponse, encryptResponse } from "../replay.js";
 
 function requestHashes(input: CreateOrderRequest) {
   const normalized = {
@@ -66,7 +44,7 @@ async function replay(scope: string, key: string, hashes: ReturnType<typeof requ
       "IDEMPOTENCY_CONFLICT",
     );
   }
-  return decryptResponse(operation.encryptedResponse);
+  return decryptResponse(operation.encryptedResponse, createOrderResponseSchema);
 }
 
 export const create = {
@@ -99,46 +77,7 @@ export const create = {
     let event: DomainEvent | undefined;
     try {
       await session.withTransaction(async () => {
-        const ids = ctx.params.items.map(({ productId }) => productId);
-        const products = await ProductModel.find({ _id: { $in: ids }, active: true })
-          .session(session)
-          .exec();
-        if (products.length !== ids.length) {
-          throw new Errors.MoleculerClientError("Product not found", 404, "NOT_FOUND");
-        }
-        const byId = new Map(products.map((product) => [product.id, product]));
-        const items = ctx.params.items.map(({ productId, quantity }) => {
-          const product = byId.get(productId);
-          if (!product)
-            throw new Errors.MoleculerClientError("Product not found", 404, "NOT_FOUND");
-          const lineTotalMinor = product.priceMinor * quantity;
-          if (!Number.isSafeInteger(lineTotalMinor)) {
-            throw new Errors.MoleculerClientError(
-              "Order amount is too large",
-              422,
-              "VALIDATION_ERROR",
-            );
-          }
-          return {
-            productId: product._id,
-            sku: product.sku,
-            name: product.name,
-            type: product.type,
-            quantity,
-            unitPriceMinor: product.priceMinor,
-            lineTotalMinor,
-            shortageQuantity: 0,
-          };
-        });
-        const totalMinor = items.reduce((sum, item) => sum + item.lineTotalMinor, 0);
-        if (!Number.isSafeInteger(totalMinor)) {
-          throw new Errors.MoleculerClientError(
-            "Order amount is too large",
-            422,
-            "VALIDATION_ERROR",
-          );
-        }
-
+        const { items, totalMinor } = await priceItems(ctx.params.items, session);
         const contact = {
           name: ctx.params.contact.name,
           ...(ctx.params.contact.phone && { phone: ctx.params.contact.phone }),

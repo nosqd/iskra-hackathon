@@ -46,7 +46,10 @@ export function toTrackingOrder(document: HydratedDocument<OrderDocument>): Trac
     })),
     totalMinor: document.totalMinor,
     desiredDueAt: document.desiredDueAt?.toISOString() ?? null,
-    confirmedDueAt: document.confirmedDueAt?.toISOString() ?? null,
+    confirmedDueAt:
+      document.status === "NEW" || document.status === "CANCELLED"
+        ? null
+        : (document.confirmedDueAt?.toISOString() ?? null),
     updatedAt: document.updatedAt.toISOString(),
   });
 }

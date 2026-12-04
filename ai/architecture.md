@@ -57,3 +57,13 @@ keys, and the domain event is emitted without inherited request metadata. The re
 idempotency model does not select its key by default. The nginx API and SPA tracking routes
 do not log tracking URLs and apply no-referrer. The Store app applies no-referrer across
 client-side navigation; external proxies must also redact tracking URLs.
+
+Order mutations run through a local transaction. CRM edits apply to new orders and
+reprice changed line items from the catalog. Confirmation allocates physical stock
+and records both confirmation and the resulting status in the audit. Shortages create
+tasks linked to the order. Completing a task adds the produced units to on-hand stock
+and to that order's reserve. Cancellation releases the reserve, cancels pending tasks
+and preserves manufactured stock. Handover consumes the reserve. Order and task
+versions are compared inside the transaction, and replays return the original
+encrypted response. Readiness also writes a minimal intent record keyed by event ID
+for notification delivery to consume.

@@ -23,11 +23,15 @@ export const domainErrorCodeSchema = z.enum([
   "VERSION_CONFLICT",
   "INVALID_TRANSITION",
   "INSUFFICIENT_STOCK",
+  "DUE_DATE_REQUIRED",
+  "PRODUCTION_RUNNING",
   "IDEMPOTENCY_CONFLICT",
 ]);
 
 export const idParamsSchema = z.strictObject({ id: objectIdSchema });
 export const versionRequestSchema = z.strictObject({ version: versionSchema });
+export const versionedIdParamsSchema = versionRequestSchema.extend(idParamsSchema.shape);
+export type VersionedIdParams = z.infer<typeof versionedIdParamsSchema>;
 export const trackingParamsSchema = z.strictObject({ token: trackingTokenSchema });
 
 export type DomainErrorCode = z.infer<typeof domainErrorCodeSchema>;

@@ -18,7 +18,9 @@ const publicErrors: Record<number, { code: string; message: string }> = {
   504: { code: "GATEWAY_TIMEOUT", message: "Service request timed out" },
 };
 
-const conflictMessages = new Map([
+const businessMessages = new Map([
+  ["DUE_DATE_REQUIRED", "Agree a due date before confirming a shortage"],
+  ["PRODUCTION_RUNNING", "Production is in progress"],
   ["VERSION_CONFLICT", "The resource version has changed"],
   ["INVALID_TRANSITION", "The requested status transition is invalid"],
   ["INSUFFICIENT_STOCK", "Insufficient stock"],
@@ -48,14 +50,14 @@ export function sendError(req: IncomingMessage, res: ServerResponse, error: unkn
   if (res.headersSent || res.destroyed) return;
 
   const status = errorStatus(error);
-  const conflictMessage =
-    status === 409 && error instanceof Errors.MoleculerError
-      ? conflictMessages.get(error.type)
+  const businessMessage =
+    (status === 409 || status === 422) && error instanceof Errors.MoleculerError
+      ? businessMessages.get(error.type)
       : undefined;
   const payload = {
     error:
-      conflictMessage && error instanceof Errors.MoleculerError
-        ? { code: error.type, message: conflictMessage }
+      businessMessage && error instanceof Errors.MoleculerError
+        ? { code: error.type, message: businessMessage }
         : (publicErrors[status] ?? { code: "INTERNAL_ERROR", message: "Unexpected server error" }),
   };
   const origin = req.headers.origin;
