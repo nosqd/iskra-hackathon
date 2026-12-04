@@ -13,7 +13,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/_store/")({
   validateSearch: searchSchema,
-  head: () => ({ meta: [{ title: m.catalog_page_title() }] }),
+  head: () => ({ meta: [{ title: m.app_title() }] }),
   loader: ({ context }) => {
     void context.queryClient.prefetchQuery(catalogOptions);
   },

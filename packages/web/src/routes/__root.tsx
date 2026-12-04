@@ -1,6 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Link, Outlet } from "@tanstack/react-router";
 import { Card, theme } from "antd";
+import { AppHeader } from "../components/AppHeader";
 import { AppFooter } from "../components/AppFooter";
 import { m } from "../paraglide/messages.js";
 
@@ -23,6 +24,7 @@ function RootLayout() {
       }}
     >
       <HeadContent />
+      <AppHeader />
       <div className="flex flex-1 flex-col">
         <Outlet />
       </div>
