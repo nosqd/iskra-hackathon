@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  idempotencyKeySchema,
   nonnegativeQuantitySchema,
   objectIdSchema,
   quantitySchema,
@@ -49,6 +50,29 @@ export const inventoryCheckResponseSchema = z.strictObject({
 });
 
 export const inventoryListResponseSchema = z.array(inventoryItemSchema);
+
+export const inventoryReserveRequestSchema = z.strictObject({
+  orderId: objectIdSchema,
+  operationId: idempotencyKeySchema,
+});
+
+export const inventoryReserveResponseSchema = z.strictObject({
+  items: z.array(
+    z
+      .strictObject({
+        productId: objectIdSchema,
+        requested: quantitySchema,
+        reserved: nonnegativeQuantitySchema,
+        shortage: nonnegativeQuantitySchema,
+      })
+      .refine((item) => item.reserved + item.shortage === item.requested, {
+        message: "Invalid allocation quantities",
+      }),
+  ),
+});
+
+export type InventoryReserveRequest = z.infer<typeof inventoryReserveRequestSchema>;
+export type InventoryReserveResponse = z.infer<typeof inventoryReserveResponseSchema>;
 
 export const productionStatusSchema = z.enum(["PENDING", "IN_PROGRESS", "COMPLETED", "CANCELLED"]);
 
