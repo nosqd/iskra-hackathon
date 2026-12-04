@@ -37,7 +37,7 @@ function errorMessage(error: unknown) {
     if (error.status === 422) return m.request_invalid();
     if (error.status === 429) return m.request_rate_limited();
   }
-  return m.request_try_again();
+  return navigator.onLine ? m.request_try_again() : m.request_offline();
 }
 
 function Dashboard() {
@@ -92,3 +92,9 @@ createRoot(root).render(
     <Providers />
   </StrictMode>,
 );
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  void navigator.serviceWorker
+    .register("/service-worker.js", { updateViaCache: "none" })
+    .catch((error: unknown) => console.warn("Service worker registration failed", error));
+}
