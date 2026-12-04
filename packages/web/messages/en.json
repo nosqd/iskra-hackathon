@@ -20,6 +20,7 @@
   "status_empty": "No services found",
   "status_load_failed": "Could not load service status",
   "request_failed": "Request failed",
+  "request_offline": "You are offline. Check your connection and try again.",
   "request_try_again": "Try again in a moment.",
   "request_authenticate": "Sign in to continue.",
   "request_forbidden": "This action requires permission.",

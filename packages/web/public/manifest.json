@@ -1,5 +1,8 @@
 {
   "name": "Iskra",
+  "short_name": "Iskra",
+  "id": "/",
+  "scope": "/",
   "start_url": "/",
   "display": "standalone",
   "icons": [
