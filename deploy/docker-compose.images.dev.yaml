@@ -1,7 +1,0 @@
-services:
-  minio:
-    networks: !override [default]
-    ports:
-      - "127.0.0.1:9000:9000"
-  minio-init:
-    networks: !override [default]
