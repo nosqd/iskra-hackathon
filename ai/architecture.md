@@ -21,3 +21,9 @@ The grammY service polls only when configured. Its status command calls a broker
 Deployment files are in `deploy/`. The backend image runs the compiled Node application as an unprivileged user. The frontend image serves the Vite build from Nginx with SPA fallback, gzip, and immutable caching for fingerprinted assets. Nginx forwards `/api/` to the Compose backend by service name, and Vite proxies it to the local API in development. Keep the API private when setting `TRUST_PROXY=true`. Nginx overwrites the forwarded IP header before the gateway uses it for rate limits.
 
 Compose binds development services to loopback. Its MongoDB service is intended for local development. Set a production MongoDB URI, a strong JWT secret, and the trusted issuer, audience, and CORS origins when deploying.
+
+## MVP domain contracts
+
+See [the A01 domain contract](domain-contracts.md) for wire DTOs, planned REST aliases,
+roles, order transitions, and the decision to use MongoDB replica-set transactions.
+The contract does not enable these endpoints or replace existing runtime authentication.
