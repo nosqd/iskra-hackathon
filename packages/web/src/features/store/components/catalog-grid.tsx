@@ -1,10 +1,16 @@
+import type { ProductType } from "@iskra/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Empty, Spin } from "antd";
 import { m } from "../../../paraglide/messages.js";
 import { catalogOptions } from "../queries/catalog";
 import { ProductCard } from "./product-card";
 
-export function CatalogGrid() {
+type CatalogGridProps = {
+  searchTerm: string | undefined;
+  productType: ProductType | undefined;
+};
+
+export function CatalogGrid({ searchTerm, productType }: CatalogGridProps) {
   const catalog = useQuery(catalogOptions);
 
   if (catalog.isPending) {
@@ -14,6 +20,13 @@ export function CatalogGrid() {
       </div>
     );
   }
+
+  const normalizedSearch = searchTerm?.trim().normalize().toLowerCase() ?? "";
+  const products = catalog.data?.filter(
+    (product) =>
+      (!productType || productType === product.type) &&
+      product.name.normalize().toLowerCase().includes(normalizedSearch),
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -33,9 +46,9 @@ export function CatalogGrid() {
           }
         />
       )}
-      {catalog.data?.length ? (
+      {products?.length ? (
         <ul className="m-0 grid list-none gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
-          {catalog.data.map((product) => (
+          {products.map((product) => (
             <li key={product.id} className="min-w-0">
               <ProductCard product={product} />
             </li>
@@ -46,7 +59,7 @@ export function CatalogGrid() {
           <Empty
             className="py-12"
             image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={m.catalog_empty()}
+            description={catalog.data.length ? m.catalog_no_matches() : m.catalog_empty()}
           />
         )
       )}
