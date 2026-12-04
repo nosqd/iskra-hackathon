@@ -1,4 +1,5 @@
 import type { ServiceSchema } from "moleculer";
+import { customerList } from "./actions/customer-list.js";
 import { create } from "./actions/create.js";
 import { confirm } from "./actions/confirm.js";
 import { cancel, complete } from "./actions/settle.js";
@@ -11,5 +12,5 @@ import { track } from "./actions/track.js";
 export const ordersService = {
   name: "orders",
   dependencies: ["database"],
-  actions: { create, history, list, read, track, update, confirm, cancel, complete },
+  actions: { create, customerList, history, list, read, track, update, confirm, cancel, complete },
 } satisfies ServiceSchema;

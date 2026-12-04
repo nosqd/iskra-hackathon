@@ -1,15 +1,25 @@
 import type { Health } from "@iskra/shared";
 import { Bot, GrammyError, InlineKeyboard } from "grammy";
-import type { ServiceSchema } from "moleculer";
+import type { Service, ServiceSchema } from "moleculer";
 import { env } from "../../env.js";
+import { auth } from "./actions/auth.js";
+import { notificationWorker, telegramRequestTimeoutSeconds } from "./notify.js";
 
 export function telegramService(token: string): ServiceSchema {
-  const bot = new Bot(token);
+  const bot = new Bot(token, { client: { timeoutSeconds: telegramRequestTimeoutSeconds } });
   const storeUrl = env.TELEGRAM_STORE_URL || env.APP_URL;
+
+  const notifications = notificationWorker(bot.api, storeUrl);
 
   return {
     name: "telegram",
-    dependencies: ["health"],
+    dependencies: ["database", "health"],
+    actions: { auth },
+    events: {
+      "order.ready"(this: Service) {
+        notifications.wake(this);
+      },
+    },
     created() {
       bot.chatType("private").command("start", async (ctx) => {
         if (!storeUrl) {
@@ -35,9 +45,7 @@ export function telegramService(token: string): ServiceSchema {
       bot.catch(() => this.logger.warn("Telegram update failed"));
     },
     async started() {
-      await bot.init().catch(() => {
-        throw new Error("Telegram bot initialization failed");
-      });
+      notifications.start(this);
       void bot.start().catch((error: unknown) => {
         if (error instanceof GrammyError && error.error_code === 409) {
           this.logger.error(
@@ -49,11 +57,11 @@ export function telegramService(token: string): ServiceSchema {
       });
     },
     async stopped() {
-      await bot.stop();
+      await Promise.all([bot.stop(), notifications.stop()]);
     },
   };
 }
 
 export const telegram = env.TELEGRAM_BOT_TOKEN
   ? telegramService(env.TELEGRAM_BOT_TOKEN)
-  : undefined;
+  : ({ name: "telegram", actions: { auth } } satisfies ServiceSchema);

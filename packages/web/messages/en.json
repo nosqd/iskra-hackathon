@@ -191,5 +191,11 @@
   "overview_loading": "Loading overview",
   "overview_failed": "Could not load the overview",
   "overview_stale": "Could not refresh the overview. Showing the last loaded data.",
-  "overview_no_shortages": "No active shortages"
+  "overview_no_shortages": "No active shortages",
+  "customer_orders_title": "My orders",
+  "customer_orders_empty": "No orders yet",
+  "customer_orders_telegram_only": "Open the store from the Telegram bot to see your orders.",
+  "telegram_signing_in": "Signing in with Telegram",
+  "telegram_sign_in_failed": "Could not sign in with Telegram",
+  "telegram_reopen": "Reopen the store from the bot or try again."
 }

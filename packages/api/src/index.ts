@@ -30,7 +30,7 @@ broker.createService(ordersService);
 broker.createService(productionService);
 broker.createService(sessionService);
 broker.createService(gatewayService);
-if (telegram) broker.createService(telegram);
+broker.createService(telegram);
 
 try {
   await broker.start();

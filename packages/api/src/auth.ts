@@ -3,6 +3,7 @@ import {
   employeeRolePermissions,
   employeeSessionSchema,
   type BusinessPermission,
+  type CustomerSession,
   type EmployeeSession,
 } from "@iskra/shared";
 import { errors as jwtErrors, jwtVerify, SignJWT } from "jose";
@@ -12,6 +13,7 @@ import { AccountModel } from "./models/account.js";
 
 export interface RequestMeta {
   user?: EmployeeSession;
+  customer?: CustomerSession;
   idempotencyKey?: string;
 }
 

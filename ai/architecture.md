@@ -65,5 +65,18 @@ tasks linked to the order. Completing a task adds the produced units to on-hand 
 and to that order's reserve. Cancellation releases the reserve, cancels pending tasks
 and preserves manufactured stock. Handover consumes the reserve. Order and task
 versions are compared inside the transaction, and replays return the original
-encrypted response. Readiness also writes a minimal intent record keyed by event ID
-for notification delivery to consume.
+encrypted response. Readiness writes a notification record keyed by event ID in the same transaction.
+The Telegram worker wakes on `order.ready` and scans MongoDB on startup and at
+intervals. It claims each pending record atomically and sends only to the Telegram
+identity linked to an eligible order. The record stores the delivery status,
+recipient, attempt count, and a failure code when available. Telegram API
+rejections are terminal failures. Interrupted or ambiguous sends are recorded as
+unknown without automatic redelivery. A node with no bot token leaves records
+pending for a configured worker.
+
+Telegram Mini App login accepts signed init data for up to one hour, with 30 seconds
+of future clock tolerance. It upserts a profile by the verified Telegram user ID.
+The eight-hour customer session has a separate signing key, audience, and token
+type. Guest checkout remains available and retains opaque tracking links.
+Telegram checkout attaches orders to the authenticated customer. The customer
+orders endpoint returns the latest 50 Telegram orders for that customer.

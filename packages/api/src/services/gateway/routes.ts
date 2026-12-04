@@ -6,6 +6,7 @@ import {
   catalogReadResponseSchema,
   createOrderRequestSchema,
   createOrderResponseSchema,
+  customerOrdersSchema,
   employeeLoginRequestSchema,
   employeeLoginResponseSchema,
   employeeSessionSchema,
@@ -35,6 +36,7 @@ import { Errors, type Context } from "moleculer";
 import type { ApiRouteSchema, IncomingRequest } from "moleculer-web";
 import type { ZodType } from "zod";
 import { authenticateBearer, requireAccess, type RequestMeta } from "../../auth.js";
+import { authenticateCustomer, requireCustomer } from "../../customer-auth.js";
 import { parseRequest } from "../../validation.js";
 import { rateLimitKey } from "./rate-limit.js";
 
@@ -45,6 +47,7 @@ interface Endpoint {
   response: ZodType;
   permission?: BusinessPermission;
   allowGuest?: boolean;
+  customer?: "required" | "allowed";
   idempotent?: boolean;
 }
 
@@ -53,6 +56,13 @@ async function authorize(
   req: IncomingRequest,
   endpoint: Endpoint,
 ) {
+  if (endpoint.customer && (req.headers.authorization || endpoint.customer === "required")) {
+    const session = await authenticateCustomer(req.headers.authorization);
+    if (session || endpoint.customer === "required") {
+      ctx.meta.customer = requireCustomer(session);
+      return;
+    }
+  }
   const { permission, allowGuest } = endpoint;
   if (!permission || (allowGuest && req.headers.authorization === undefined)) return;
 
@@ -168,6 +178,13 @@ export const routes = [
     }),
     rateLimit: { window: 60_000, limit: 30, headers: true, key: rateLimitKey },
   },
+  route("customer-read", {
+    "GET customer/orders": {
+      action: "orders.customerList",
+      customer: "required",
+      response: customerOrdersSchema,
+    },
+  }),
   route("protected-read", {
     "GET session": {
       action: "session.read",
@@ -241,6 +258,7 @@ export const routes = [
         action: "orders.create",
         permission: "orders:create",
         allowGuest: true,
+        customer: "allowed",
         idempotent: true,
         request: createOrderRequestSchema,
         response: createOrderResponseSchema,

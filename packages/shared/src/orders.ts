@@ -36,21 +36,28 @@ export function canTransitionOrderStatus(from: OrderStatus, to: OrderStatus): bo
   return orderTransitions[from].includes(to);
 }
 
-export const customerContactSchema = z
-  .strictObject({
-    name: z.string().trim().min(1).max(200),
-    phone: z.string().trim().min(3).max(40).optional(),
-    email: z.email().max(254).optional(),
-  })
-  .refine((contact) => Boolean(contact.phone || contact.email), {
-    message: "At least one contact method is required",
-  });
-
-export const customerSchema = z.strictObject({
-  id: objectIdSchema,
-  contact: customerContactSchema,
-  telegramUserId: telegramUserIdSchema.nullable(),
+export const customerProfileContactSchema = z.strictObject({
+  name: z.string().trim().min(1).max(200),
+  phone: z.string().trim().min(3).max(40).optional(),
+  email: z.email().max(254).optional(),
 });
+
+export const customerContactSchema = customerProfileContactSchema.refine(
+  (contact) => Boolean(contact.phone || contact.email),
+  {
+    message: "At least one contact method is required",
+  },
+);
+
+export const customerSchema = z
+  .strictObject({
+    id: objectIdSchema,
+    contact: customerProfileContactSchema,
+    telegramUserId: telegramUserIdSchema.nullable(),
+  })
+  .refine(({ contact, telegramUserId }) =>
+    Boolean(telegramUserId || contact.phone || contact.email),
+  );
 
 export const orderItemInputSchema = z.strictObject({
   productId: objectIdSchema,
@@ -162,6 +169,8 @@ export const trackingOrderSchema = z.strictObject({
   confirmedDueAt: timestampSchema.nullable(),
   updatedAt: timestampSchema,
 });
+
+export const customerOrdersSchema = z.array(trackingOrderSchema);
 
 export const createOrderResponseSchema = z.strictObject({
   order: trackingOrderSchema,

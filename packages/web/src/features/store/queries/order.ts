@@ -1,5 +1,7 @@
 import {
   createOrderResponseSchema,
+  customerOrdersSchema,
+  type TelegramAuthResponse,
   trackingOrderSchema,
   type CreateOrderRequest,
 } from "@iskra/shared";
@@ -21,12 +23,31 @@ export const trackingOptions = (token: string) =>
     meta: { inlineError: true },
   });
 
-export function createOrder(input: CreateOrderRequest, idempotencyKey: string) {
+export const customerOrdersKey = ["customer-orders"] as const;
+
+export const customerOrdersOptions = ({ session, accessToken }: TelegramAuthResponse) =>
+  queryOptions({
+    queryKey: [...customerOrdersKey, session.customerId, session.expiresAt],
+    queryFn: ({ signal }) =>
+      request({
+        method: "GET",
+        path: "/api/customer/orders",
+        schema: customerOrdersSchema,
+        auth: accessToken,
+        signal,
+      }),
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+    meta: { inlineError: true },
+  });
+
+export function createOrder(input: CreateOrderRequest, idempotencyKey: string, auth?: string) {
   return request({
     method: "POST",
     path: "/api/orders",
     body: input,
     idempotencyKey,
+    ...(auth && { auth }),
     schema: createOrderResponseSchema,
   });
 }

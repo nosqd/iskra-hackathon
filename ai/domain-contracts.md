@@ -80,6 +80,7 @@ after preventing a body from overriding the path ID. GET requests have no JSON b
 | GET /api/production               | none                             | productionListResponseSchema | production:read                            |
 | POST /api/production/:id/complete | versionRequestSchema             | productionTaskSchema         | production:manage                          |
 | GET /api/analytics/overview       | none                             | analyticsOverviewSchema      | analytics:read                             |
+| GET /api/customer/orders          | emptyParamsSchema                | customerOrdersSchema         | Telegram customer; own orders only         |
 | POST /api/auth/telegram           | telegramAuthRequestSchema        | telegramAuthResponseSchema   | public; verified initData                  |
 | POST /api/session/login           | employeeLoginRequestSchema       | employeeLoginResponseSchema  | public; verified employee credentials      |
 | GET /api/session                  | existing empty params            | employeeSessionSchema        | session:read                               |
