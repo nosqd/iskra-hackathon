@@ -1,14 +1,12 @@
 import type { ProductInput } from "@iskra/shared";
 
-const demoPrice = "Цена учебная, не фактический прайс компании.";
-
 type DemoProduct = ProductInput & { active: true; image: string };
 
 export const demoProducts: DemoProduct[] = [
   {
     sku: "DEMO-KIT-ROBOT",
     name: "Набор для сборки робота",
-    description: `Учебная сборка модели робота для знакомства с конструкцией и движением. ${demoPrice}`,
+    description: "Сборная модель робота для изучения его устройства и принципов движения.",
     type: "PRODUCT",
     priceMinor: 250000,
     active: true,
@@ -17,7 +15,7 @@ export const demoProducts: DemoProduct[] = [
   {
     sku: "DEMO-KIT-HOUSE",
     name: "Набор для сборки дома с освещением",
-    description: `Учебная модель дома с освещением для знакомства с конструкцией и электрической цепью. ${demoPrice}`,
+    description: "Модель дома с освещением для знакомства с электрическими цепями.",
     type: "PRODUCT",
     priceMinor: 180000,
     active: true,
@@ -26,7 +24,7 @@ export const demoProducts: DemoProduct[] = [
   {
     sku: "DEMO-KIT-BRIDGE",
     name: "Набор для сборки моста",
-    description: `Учебная сборка модели моста для изучения опор, соединений и устойчивости конструкции. ${demoPrice}`,
+    description: "Сборная модель моста для изучения опор, соединений и устойчивости конструкции.",
     type: "PRODUCT",
     priceMinor: 150000,
     active: true,
@@ -35,7 +33,7 @@ export const demoProducts: DemoProduct[] = [
   {
     sku: "DEMO-KIT-LIFT",
     name: "Набор для сборки подъёмника",
-    description: `Учебная модель подъёмного механизма для знакомства с подъёмом грузов и передачей усилия. ${demoPrice}`,
+    description: "Сборная модель подъёмника для изучения работы подъёмного механизма.",
     type: "PRODUCT",
     priceMinor: 210000,
     active: true,
@@ -44,7 +42,7 @@ export const demoProducts: DemoProduct[] = [
   {
     sku: "DEMO-KIT-GREENHOUSE",
     name: "Набор для сборки мини-теплицы",
-    description: `Учебная сборка модели мини-теплицы для знакомства с конструкцией и условиями выращивания растений. ${demoPrice}`,
+    description: "Модель мини-теплицы для изучения её конструкции и условий выращивания растений.",
     type: "PRODUCT",
     priceMinor: 200000,
     active: true,
@@ -53,7 +51,7 @@ export const demoProducts: DemoProduct[] = [
   {
     sku: "DEMO-SVC-WORKSHOP",
     name: "Занятия в мастерской",
-    description: `Практическое инженерное занятие для работы с учебными конструкциями в мастерской. ${demoPrice}`,
+    description: "Практические занятия по сборке инженерных моделей в мастерской.",
     type: "SERVICE",
     priceMinor: 80000,
     active: true,
@@ -62,7 +60,7 @@ export const demoProducts: DemoProduct[] = [
   {
     sku: "DEMO-SVC-OUTREACH",
     name: "Выездной мастер-класс",
-    description: `Инженерное занятие с практической сборкой учебных моделей на площадке заказчика. ${demoPrice}`,
+    description: "Мастер-класс по сборке инженерных моделей на площадке заказчика.",
     type: "SERVICE",
     priceMinor: 450000,
     active: true,
@@ -71,7 +69,7 @@ export const demoProducts: DemoProduct[] = [
   {
     sku: "DEMO-SVC-RENTAL",
     name: "Аренда многоразовых комплектов оборудования",
-    description: `Временное использование многоразовых учебных комплектов оборудования для инженерных занятий. ${demoPrice}`,
+    description: "Многоразовые комплекты оборудования для занятий и мастер-классов.",
     type: "SERVICE",
     priceMinor: 120000,
     active: true,
