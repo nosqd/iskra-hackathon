@@ -1,0 +1,63 @@
+import { z } from "zod";
+import { objectIdSchema, timestampSchema } from "./domain.js";
+
+export const employeeRoleSchema = z.enum(["viewer", "admin", "manager", "operations", "leader"]);
+
+export const businessPermissionSchema = z.enum([
+  "session:read",
+  "dashboard:manage",
+  "catalog:manage",
+  "orders:read",
+  "orders:create",
+  "orders:manage",
+  "inventory:read",
+  "production:read",
+  "production:manage",
+  "analytics:read",
+]);
+
+export type EmployeeRole = z.infer<typeof employeeRoleSchema>;
+export type BusinessPermission = z.infer<typeof businessPermissionSchema>;
+
+export const employeeRolePermissions = {
+  viewer: ["session:read"],
+  admin: businessPermissionSchema.options,
+  manager: ["session:read", "orders:read", "orders:create", "orders:manage", "inventory:read"],
+  operations: [
+    "session:read",
+    "orders:read",
+    "inventory:read",
+    "production:read",
+    "production:manage",
+  ],
+  leader: ["session:read", "orders:read", "inventory:read", "production:read", "analytics:read"],
+} as const satisfies Record<EmployeeRole, readonly BusinessPermission[]>;
+
+export const employeeSessionSchema = z.strictObject({
+  id: objectIdSchema,
+  subject: z.string().min(1),
+  role: employeeRoleSchema,
+  permissions: z.array(businessPermissionSchema),
+});
+
+export const telegramUserIdSchema = z.string().regex(/^[1-9][0-9]{0,15}$/);
+
+export const telegramAuthRequestSchema = z.strictObject({
+  initData: z.string().min(1).max(8192),
+});
+
+export const customerSessionSchema = z.strictObject({
+  customerId: objectIdSchema,
+  telegramUserId: telegramUserIdSchema,
+  expiresAt: timestampSchema,
+});
+
+export const telegramAuthResponseSchema = z.strictObject({
+  session: customerSessionSchema,
+  accessToken: z.string().min(1),
+});
+
+export type EmployeeSession = z.infer<typeof employeeSessionSchema>;
+export type TelegramAuthRequest = z.infer<typeof telegramAuthRequestSchema>;
+export type CustomerSession = z.infer<typeof customerSessionSchema>;
+export type TelegramAuthResponse = z.infer<typeof telegramAuthResponseSchema>;
