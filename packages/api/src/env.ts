@@ -32,6 +32,15 @@ const telegramToken = makeValidator<string>((value) => {
   return value;
 });
 
+const appUrl = makeValidator<string>((value) => {
+  if (!value) return value;
+  const parsed = new URL(value);
+  if (parsed.protocol !== "https:" || ![parsed.origin, parsed.origin + "/"].includes(value)) {
+    throw new Error("Expected an HTTPS app origin");
+  }
+  return parsed.href;
+});
+
 const telegramStoreUrl = makeValidator<string>((value) => {
   if (!value) return value;
   const parsed = new URL(value);
@@ -59,7 +68,7 @@ const natsUrl = makeValidator<string>((value) => {
   return value;
 });
 
-export const env = cleanEnv(process.env, {
+const config = cleanEnv(process.env, {
   HOST: host({ default: "127.0.0.1" }),
   PORT: port({ default: 3000 }),
   MONGODB_URI: mongoUri(),
@@ -73,9 +82,17 @@ export const env = cleanEnv(process.env, {
   MOLECULER_NAMESPACE: required({ default: "iskra" }),
   MOLECULER_NODE_ID: str({ default: "" }),
   TELEGRAM_BOT_TOKEN: telegramToken({ default: "" }),
+  APP_URL: appUrl({ default: "" }),
   TELEGRAM_STORE_URL: telegramStoreUrl({ default: "" }),
   TELEGRAM_STATUS_USER_ID: telegramUserId({ default: undefined }),
 });
+
+export const env = {
+  ...config,
+  CORS_ORIGINS: config.APP_URL
+    ? [...new Set([...config.CORS_ORIGINS, new URL(config.APP_URL).origin])]
+    : config.CORS_ORIGINS,
+};
 
 export function readAccountProvisioningEnv() {
   return cleanEnv(process.env, {
