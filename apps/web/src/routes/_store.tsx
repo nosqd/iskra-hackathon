@@ -11,7 +11,7 @@ function StoreLayout() {
 
   return (
     <div
-      className="min-h-dvh"
+      className="store-layout"
       style={{
         background: token.colorBgLayout,
         color: token.colorText,

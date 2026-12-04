@@ -1,5 +1,5 @@
 import type { Health } from "@project/shared";
-import { Bot } from "grammy";
+import { Bot, GrammyError, InlineKeyboard } from "grammy";
 import type { ServiceSchema } from "moleculer";
 import { env } from "../../env.js";
 
@@ -10,7 +10,20 @@ export function telegramService(token: string): ServiceSchema {
     name: "telegram",
     dependencies: ["health"],
     created() {
-      bot.command("status", async (ctx) => {
+      bot.chatType("private").command("start", async (ctx) => {
+        if (!env.TELEGRAM_STORE_URL) {
+          await ctx.reply("Магазин пока недоступен.");
+          return;
+        }
+
+        await ctx.reply("Откройте каталог магазина.", {
+          reply_markup: new InlineKeyboard().webApp("Открыть магазин", env.TELEGRAM_STORE_URL),
+        });
+      });
+
+      bot.chatType("private").command("status", async (ctx) => {
+        if (ctx.from.id !== env.TELEGRAM_STATUS_USER_ID) return;
+
         const { services } = await this.broker.call<Health>("health.read");
         const lines = services.map(({ fullName, instances }) => {
           const available = instances.filter(({ status }) => status === "available").length;
@@ -24,7 +37,15 @@ export function telegramService(token: string): ServiceSchema {
       await bot.init().catch(() => {
         throw new Error("Telegram bot initialization failed");
       });
-      void bot.start().catch(() => this.logger.error("Telegram polling stopped unexpectedly"));
+      void bot.start().catch((error: unknown) => {
+        if (error instanceof GrammyError && error.error_code === 409) {
+          this.logger.error(
+            "Telegram polling conflict; check that only one replica uses the token",
+          );
+          return;
+        }
+        this.logger.error("Telegram polling stopped unexpectedly");
+      });
     },
     async stopped() {
       await bot.stop();

@@ -32,6 +32,24 @@ const telegramToken = makeValidator<string>((value) => {
   return value;
 });
 
+const telegramStoreUrl = makeValidator<string>((value) => {
+  if (!value) return value;
+  const parsed = new URL(value);
+  if (parsed.protocol !== "https:" || parsed.username || parsed.password) {
+    throw new Error("Expected an HTTPS Store URL without credentials");
+  }
+  return parsed.href;
+});
+
+const telegramUserId = makeValidator<number | undefined>((value) => {
+  if (!value) return undefined;
+  const id = Number(value);
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(id) || id <= 0) {
+    throw new Error("Expected a positive Telegram user ID");
+  }
+  return id;
+});
+
 const natsUrl = makeValidator<string>((value) => {
   if (!value) return value;
   const parsed = new URL(value);
@@ -55,6 +73,8 @@ export const env = cleanEnv(process.env, {
   MOLECULER_NAMESPACE: required({ default: "iskra" }),
   MOLECULER_NODE_ID: str({ default: "" }),
   TELEGRAM_BOT_TOKEN: telegramToken({ default: "" }),
+  TELEGRAM_STORE_URL: telegramStoreUrl({ default: "" }),
+  TELEGRAM_STATUS_USER_ID: telegramUserId({ default: undefined }),
 });
 
 export function readAccountProvisioningEnv() {
