@@ -13,11 +13,11 @@ import mongoose from "mongoose";
 import { requireAccess, type RequestMeta } from "../../../auth.js";
 import { env } from "../../../env.js";
 import { CustomerModel } from "../../../models/customer.js";
-import { OrderEventModel } from "../../../models/order-event.js";
 import { OrderOperationModel } from "../../../models/order-operation.js";
 import { OrderModel } from "../../../models/order.js";
 import { ProductModel } from "../../../models/product.js";
 import { zodParams } from "../../../validation.js";
+import { appendOrderEvent } from "../audit.js";
 import { toTrackingOrder } from "../order.js";
 
 const encryptionKey = createHash("sha256")
@@ -163,18 +163,15 @@ export const create = {
           assigneeId: null,
           version: 0,
         }).save({ session });
-        const occurredAt = new Date();
-        const audit = await new OrderEventModel({
+        const audit = await appendOrderEvent(session, {
           orderId: order._id,
-          actorType: actor ? "EMPLOYEE" : "SYSTEM",
-          actorId: actor ? new mongoose.Types.ObjectId(actor.id) : null,
+          actor: actor ? { type: "EMPLOYEE", id: actor.id } : { type: "SYSTEM" },
           action: "CREATED",
-          occurredAt,
           operationId: randomUUID(),
-          status: "NEW",
+          status: order.status,
           previousStatus: null,
           changedFields: ["contact", "items", "desiredDueAt", "source"],
-        }).save({ session });
+        });
         response = createOrderResponseSchema.parse({
           order: toTrackingOrder(order),
           trackingToken,
@@ -194,7 +191,7 @@ export const create = {
         event = domainEventSchema.parse({
           eventId: audit.id,
           orderId: order.id,
-          occurredAt: occurredAt.toISOString(),
+          occurredAt: audit.occurredAt.toISOString(),
           orderVersion: 0,
           type: "order.created",
         });
