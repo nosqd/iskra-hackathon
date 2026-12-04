@@ -157,12 +157,17 @@ export const routes = [
       path: idParamsSchema,
       response: catalogReadResponseSchema,
     },
-    "GET tracking/:token": {
-      action: "orders.track",
-      path: trackingParamsSchema,
-      response: trackingOrderSchema,
-    },
   }),
+  {
+    ...route("tracking-read", {
+      "GET tracking/:token": {
+        action: "orders.track",
+        path: trackingParamsSchema,
+        response: trackingOrderSchema,
+      },
+    }),
+    rateLimit: { window: 60_000, limit: 30, headers: true, key: rateLimitKey },
+  },
   route("protected-read", {
     "GET session": {
       action: "session.read",

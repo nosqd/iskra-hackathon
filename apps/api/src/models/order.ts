@@ -101,6 +101,9 @@ export class Order {
   @prop({ type: () => String, required: true, maxlength: 64 })
   public number!: string;
 
+  @prop({ type: () => String, select: false, index: true, unique: true, sparse: true })
+  public trackingTokenHash?: string;
+
   @prop({ type: () => String, required: true, enum: orderSourceSchema.options })
   public source!: OrderSource;
 

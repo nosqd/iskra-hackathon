@@ -16,6 +16,8 @@ docker compose -f deploy/docker-compose.dev.yaml up -d mongo
 pnpm dev
 ```
 
+MongoDB в Compose инициализирует односерверный replica set для транзакций заказов. Для локального API используйте URI с `directConnection=true`, как в `.env.example`.
+
 [Статус сервисов](http://127.0.0.1:5173/status) показывает сервисы Moleculer и их экземпляры. Сводка также доступна через `GET /api/health`.
 
 ## Вход сотрудников
