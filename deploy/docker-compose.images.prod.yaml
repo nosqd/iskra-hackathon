@@ -1,0 +1,20 @@
+services:
+  minio:
+    image: ${MINIO_SERVER_IMAGE:?Set a supported MinIO AIStor image tag or digest}
+    build: !reset null
+    command:
+      ["minio", "server", "/data", "--console-address", ":9001", "--license", "/minio.license"]
+    volumes:
+      - type: bind
+        source: ./minio.license
+        target: /minio.license
+        read_only: true
+        bind:
+          create_host_path: false
+
+  minio-init:
+    image: iskra-minio-init:2025-08-13
+    build:
+      context: .
+      dockerfile: minio.Dockerfile
+      target: init

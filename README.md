@@ -53,3 +53,51 @@ pnpm dev
 Покупатель открывает каталог кнопкой из `/start`. В «Моих заказах» видны его заказы из Mini App. Когда заказ готов, бот отправляет сообщение со ссылкой на этот экран. Если пользователь запретил сообщения бота, готовый заказ всё равно виден в Mini App. В браузере гостевой заказ отслеживается по ссылке, полученной после оформления.
 
 `pnpm check` запускает проверки, а `pnpm build` — проверки и сборку. Для запуска обоих контейнеров выполните `docker compose --env-file .env -f deploy/docker-compose.dev.yaml up --build` и откройте [страницу статуса](http://127.0.0.1:8081/status).
+
+## Фото товаров
+
+Раздел «Каталог» в Workspace доступен с правом `catalog:manage`. Создайте позицию и откройте «Фото», чтобы загрузить до восьми JPEG, PNG или WebP по 4 МиБ каждое. Тип позиции задаётся при создании. Снятая с витрины позиция остаётся в Workspace, а оформленные заказы сохраняют свои цены.
+
+### MinIO в разработке
+
+В `.env` задайте отдельные пары `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` для инициализации и `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` для API. Для каждого пароля можно использовать отдельный результат `openssl rand -hex 32`. Для API, запущенного на хосте, оставьте `S3_ENDPOINT=http://127.0.0.1:9000` и `S3_BUCKET=product-images`.
+
+```sh
+docker compose --env-file .env \
+  -f deploy/docker-compose.dev.yaml \
+  -f deploy/docker-compose.images.yaml \
+  -f deploy/docker-compose.images.dev.yaml \
+  up -d --build minio minio-init
+```
+
+Дождитесь успешного завершения `minio-init`. Он создаёт приватный бакет и даёт учётной записи API доступ к объектам товаров. Данные хранятся в томе `minio-data`, порт S3 доступен только на loopback. Для запуска также контейнеров API и веб-приложения уберите `minio minio-init` из команды.
+
+### Подключение на сервере
+
+Для развёртывания MinIO во внутренней сети текущего Compose скопируйте `docker-compose.images.yaml`, `docker-compose.images.prod.yaml`, `minio.Dockerfile` и `minio-init.sh` рядом с основным Compose-файлом в `/opt/iskra`. Положите туда же `minio.license` и задайте `MINIO_SERVER_IMAGE` с фиксированным тегом или digest поддерживаемого [MinIO AIStor](https://docs.min.io/aistor/installation/container/install/). Сборка MinIO Community Edition предназначена для локальной разработки на loopback. У этой версии есть [неисправленные уязвимости](https://github.com/minio/minio/security/advisories).
+
+В серверный `.env` добавьте отдельные пары `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` и `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`. Оверлей передаст API адрес `http://minio:9000` и имя бакета. Используйте те же три Compose-файла и для последующих обновлений.
+
+В HTTPS-блоке внешнего nginx добавьте отдельный лимит для загрузки перед общим `location /`. Внутренний nginx включает тот же лимит в новом frontend-образе.
+
+```nginx
+location ~ "^/api/workspace/catalog/[0-9a-f]{24}/images$" {
+    client_max_body_size 6m;
+    proxy_pass http://127.0.0.1:8290;
+}
+```
+
+```sh
+sudo nginx -t && sudo nginx -s reload
+cd /opt/iskra
+docker compose -f docker-compose.yaml -f docker-compose.images.yaml \
+  -f docker-compose.images.prod.yaml config -q
+docker compose -f docker-compose.yaml -f docker-compose.images.yaml \
+  -f docker-compose.images.prod.yaml up -d --build minio minio-init
+docker compose -f docker-compose.yaml -f docker-compose.images.yaml \
+  -f docker-compose.images.prod.yaml pull api web
+docker compose -f docker-compose.yaml -f docker-compose.images.yaml \
+  -f docker-compose.images.prod.yaml up -d api web
+```
+
+Для уже работающей инсталляции MinIO создайте приватный бакет и учётную запись с доступом GetObject, PutObject и DeleteObject к префиксу `products/`, затем передайте API четыре переменные `S3_*` в основном Compose-файле. Фотографии выдаются через существующий HTTPS-домен приложения. Для восстановления каталога сохраняйте и MongoDB, и содержимое бакета.

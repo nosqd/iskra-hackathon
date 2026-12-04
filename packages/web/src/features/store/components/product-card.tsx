@@ -4,6 +4,8 @@ import { Card, theme, Typography } from "antd";
 import { m } from "../../../paraglide/messages.js";
 import { formatPrice } from "../format";
 
+import { ProductPhoto } from "./product-photo";
+
 export function ProductCard({ product }: { product: PublicProduct }) {
   const { token } = theme.useToken();
   const typeLabel = product.type === "PRODUCT" ? m.catalog_product() : m.catalog_service();
@@ -14,6 +16,9 @@ export function ProductCard({ product }: { product: PublicProduct }) {
       classNames={{ body: "flex h-full flex-col gap-3 wrap-anywhere" }}
       styles={{ body: { padding: token.paddingLG } }}
     >
+      <Link to="/products/$id" params={{ id: product.id }} aria-label={product.name}>
+        <ProductPhoto productId={product.id} imageId={product.coverImageId} name={product.name} />
+      </Link>
       <div
         className="flex flex-wrap items-baseline justify-between gap-x-3"
         style={{ color: token.colorTextSecondary, fontSize: token.fontSize }}

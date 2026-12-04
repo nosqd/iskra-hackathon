@@ -30,6 +30,15 @@ export class Product {
 
   @prop({ type: () => Boolean, required: true })
   public active!: boolean;
+
+  @prop({ type: () => [String], default: [] })
+  public imageIds?: string[];
+
+  @prop({ type: () => String, default: null })
+  public coverImageId?: string | null;
+
+  @prop({ type: () => Number, default: 0 })
+  public revision?: number;
 }
 
 export const ProductModel = getModelForClass(Product);

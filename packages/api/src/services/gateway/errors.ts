@@ -19,6 +19,10 @@ const publicErrors: Record<number, { code: string; message: string }> = {
 };
 
 const businessMessages = new Map([
+  ["SKU_EXISTS", "SKU already exists"],
+  ["PRODUCT_CHANGED", "The product version has changed"],
+  ["INVALID_PRODUCT_IMAGE", "Invalid product image"],
+  ["IMAGE_LIMIT", "Product image limit reached"],
   ["DUE_DATE_REQUIRED", "Agree a due date before confirming a shortage"],
   ["PRODUCTION_RUNNING", "Production is in progress"],
   ["VERSION_CONFLICT", "The resource version has changed"],

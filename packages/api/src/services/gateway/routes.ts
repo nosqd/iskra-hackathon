@@ -17,6 +17,15 @@ import {
   inventoryCheckRequestSchema,
   inventoryCheckResponseSchema,
   inventoryListResponseSchema,
+  managedCatalogSchema,
+  maxProductImageBase64Length,
+  productGallerySchema,
+  productImagePathSchema,
+  productImageUploadSchema,
+  productInputSchema,
+  productRevisionSchema,
+  productSchema,
+  productUpdateSchema,
   orderHistoryResponseSchema,
   orderListRequestSchema,
   orderListResponseSchema,
@@ -34,7 +43,7 @@ import {
 } from "@iskra/shared";
 import { Errors, type Context } from "moleculer";
 import type { ApiRouteSchema, IncomingRequest } from "moleculer-web";
-import type { ZodType } from "zod";
+import { z, type ZodType } from "zod";
 import { authenticateBearer, requireAccess, type RequestMeta } from "../../auth.js";
 import { authenticateCustomer, requireCustomer } from "../../customer-auth.js";
 import { parseRequest } from "../../validation.js";
@@ -49,6 +58,7 @@ interface Endpoint {
   allowGuest?: boolean;
   customer?: "required" | "allowed";
   idempotent?: boolean;
+  image?: boolean;
 }
 
 async function authorize(
@@ -96,7 +106,12 @@ function requireBearerHeader(
   next();
 }
 
-function route(name: string, endpoints: Record<string, Endpoint>, writes = false): ApiRouteSchema {
+function route(
+  name: string,
+  endpoints: Record<string, Endpoint>,
+  writes = false,
+  limit: string | number = "64kb",
+): ApiRouteSchema {
   const actions = new Map(Object.values(endpoints).map((endpoint) => [endpoint.action, endpoint]));
   const protectedRoute = [...actions.values()].every(
     ({ permission, allowGuest }) => permission && !allowGuest,
@@ -119,7 +134,7 @@ function route(name: string, endpoints: Record<string, Endpoint>, writes = false
     mergeParams: false,
     bodyParsers: {
       json: writes && {
-        limit: "64kb",
+        limit,
         inflate: false,
         type: (req) => req.method !== "OPTIONS" && isJson(req),
       },
@@ -147,9 +162,23 @@ function route(name: string, endpoints: Record<string, Endpoint>, writes = false
         );
       }
     },
-    onAfterCall(_ctx, _route, req, res, data: unknown) {
+    onAfterCall(
+      ctx: Context<unknown, RequestMeta & { $responseType?: string }>,
+      _route,
+      req,
+      res,
+      data: unknown,
+    ) {
+      const endpoint = getEndpoint(req);
+      const response: unknown = endpoint.response.parse(data);
+      if (endpoint.image && typeof response === "string") {
+        ctx.meta.$responseType = "image/webp";
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cache-Control", "public, max-age=60");
+        return Buffer.from(response, "base64");
+      }
       res.setHeader("Cache-Control", "no-store");
-      return getEndpoint(req).response.parse(data);
+      return response;
     },
   };
 }
@@ -161,6 +190,12 @@ export const routes = [
       action: "catalog.list",
       request: catalogListRequestSchema,
       response: catalogListResponseSchema,
+    },
+    "GET catalog/:id/images/:imageId": {
+      action: "catalog.readImage",
+      path: productImagePathSchema,
+      response: z.string(),
+      image: true,
     },
     "GET catalog/:id": {
       action: "catalog.read",
@@ -186,6 +221,11 @@ export const routes = [
     },
   }),
   route("protected-read", {
+    "GET workspace/catalog": {
+      action: "catalog.manageList",
+      permission: "catalog:manage",
+      response: managedCatalogSchema,
+    },
     "GET session": {
       action: "session.read",
       permission: "session:read",
@@ -272,8 +312,49 @@ export const routes = [
     true,
   ),
   route(
+    "catalog-upload",
+    {
+      "POST workspace/catalog/:id/images": {
+        action: "catalog.uploadImage",
+        permission: "catalog:manage",
+        path: idParamsSchema,
+        request: productImageUploadSchema,
+        response: productSchema,
+      },
+    },
+    true,
+    maxProductImageBase64Length + 1024,
+  ),
+  route(
     "protected-write",
     {
+      "POST workspace/catalog": {
+        action: "catalog.create",
+        permission: "catalog:manage",
+        request: productInputSchema,
+        response: productSchema,
+      },
+      "PATCH workspace/catalog/:id": {
+        action: "catalog.update",
+        permission: "catalog:manage",
+        path: idParamsSchema,
+        request: productUpdateSchema,
+        response: productSchema,
+      },
+      "POST workspace/catalog/:id/deactivate": {
+        action: "catalog.deactivate",
+        permission: "catalog:manage",
+        path: idParamsSchema,
+        request: productRevisionSchema,
+        response: productSchema,
+      },
+      "PATCH workspace/catalog/:id/gallery": {
+        action: "catalog.updateGallery",
+        permission: "catalog:manage",
+        path: idParamsSchema,
+        request: productGallerySchema,
+        response: productSchema,
+      },
       "PATCH orders/:id": {
         action: "orders.update",
         permission: "orders:manage",
