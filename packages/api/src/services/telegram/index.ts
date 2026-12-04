@@ -5,19 +5,20 @@ import { env } from "../../env.js";
 
 export function telegramService(token: string): ServiceSchema {
   const bot = new Bot(token);
+  const storeUrl = env.TELEGRAM_STORE_URL || env.APP_URL;
 
   return {
     name: "telegram",
     dependencies: ["health"],
     created() {
       bot.chatType("private").command("start", async (ctx) => {
-        if (!env.TELEGRAM_STORE_URL) {
+        if (!storeUrl) {
           await ctx.reply("Магазин пока недоступен.");
           return;
         }
 
         await ctx.reply("Откройте каталог магазина.", {
-          reply_markup: new InlineKeyboard().webApp("Открыть магазин", env.TELEGRAM_STORE_URL),
+          reply_markup: new InlineKeyboard().webApp("Открыть магазин", storeUrl),
         });
       });
 
