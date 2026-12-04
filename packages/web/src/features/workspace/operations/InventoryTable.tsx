@@ -2,14 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Alert, Button, Table } from "antd";
 import { m } from "../../../paraglide/messages.js";
-import { catalogOptions } from "../../store/queries/catalog";
-import { inventoryOptions, ordersOptions, useWorkspaceCredentials } from "../queries";
+import {
+  internalCatalogOptions,
+  inventoryOptions,
+  ordersOptions,
+  useWorkspaceCredentials,
+} from "../queries";
 
 export function InventoryTable() {
   const credentials = useWorkspaceCredentials();
   const inventory = useQuery(inventoryOptions(credentials));
   const orders = useQuery(ordersOptions(credentials));
-  const catalog = useQuery(catalogOptions);
+  const catalog = useQuery(internalCatalogOptions(credentials));
   const products = new Map(catalog.data?.map((product) => [product.id, product]));
   const shortages = (orders.data ?? [])
     .filter(({ status }) => status === "IN_PRODUCTION")

@@ -27,6 +27,7 @@ services:
       dockerfile: deploy/backend.Dockerfile
     environment:
       MONGODB_URI: mongodb://mongo:27017/dashboard?directConnection=true
+      ISKRA_MODULES: ${ISKRA_MODULES:-}
       JWT_ISSUER: ${JWT_ISSUER:-https://issuer.example}
       JWT_AUDIENCE: ${JWT_AUDIENCE:-dashboard}
       JWT_SECRET: ${JWT_SECRET:-}

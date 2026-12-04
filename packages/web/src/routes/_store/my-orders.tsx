@@ -1,6 +1,6 @@
 import type { TelegramAuthResponse } from "@iskra/shared";
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Alert, Button, Card, Empty, Spin, Typography } from "antd";
 import { TelegramSessionStatus } from "../../features/store/components/telegram-session-status";
 import { TrackingDetails } from "../../features/store/components/tracking-details";
@@ -9,6 +9,9 @@ import { useStoreSession } from "../../features/store/telegram-session";
 import { m } from "../../paraglide/messages.js";
 
 export const Route = createFileRoute("/_store/my-orders")({
+  beforeLoad: ({ context: { modules } }) => {
+    if (!modules.includes("telegramMiniApp")) throw notFound();
+  },
   head: () => ({ meta: [{ title: m.customer_orders_title() }] }),
   component: MyOrders,
 });

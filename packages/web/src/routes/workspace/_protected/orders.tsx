@@ -24,14 +24,15 @@ export const Route = createFileRoute("/workspace/_protected/orders")({
 });
 
 function OrdersPage() {
-  const { credentials } = Route.useRouteContext();
+  const { credentials, modules } = Route.useRouteContext();
   const { data: session } = useSuspenseQuery(sessionOptions(credentials));
   const { order, status } = Route.useSearch();
   const navigate = Route.useNavigate();
   const query = useQuery(ordersOptions(credentials));
   const [creating, setCreating] = useState(false);
   const rows = (query.data ?? []).filter((row) => !status || row.status === status);
-  const canCreate = session.permissions.includes("orders:create");
+  const canCreate = modules.includes("sales") && session.permissions.includes("orders:create");
+  const inventory = modules.includes("inventory");
   const canManage = session.permissions.includes("orders:manage");
 
   return (
@@ -90,7 +91,14 @@ function OrdersPage() {
           { title: m.ops_customer(), render: (_, row) => row.contact.name },
           {
             title: m.ops_status(),
-            render: (_, row) => <Tag>{orderStatusLabels[row.status]()}</Tag>,
+            render: (_, row) => (
+              <>
+                <Tag>{orderStatusLabels[row.status]()}</Tag>
+                {(row.inventoryUnchecked || (!inventory && row.status === "NEW")) && (
+                  <Tag>{m.ops_inventory_unchecked()}</Tag>
+                )}
+              </>
+            ),
           },
           { title: m.ops_total(), render: (_, row) => formatPrice(row.totalMinor) },
           { title: m.ops_desired_due(), render: (_, row) => formatDate(row.desiredDueAt) },

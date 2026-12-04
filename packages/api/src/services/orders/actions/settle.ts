@@ -3,6 +3,7 @@ import { Errors, type ActionSchema, type Context } from "moleculer";
 import type { ClientSession, Types } from "mongoose";
 import type { RequestMeta } from "../../../auth.js";
 import { ProductionTaskModel } from "../../../models/production-task.js";
+import { moduleEnabled } from "../../../modules.js";
 import { zodParams } from "../../../validation.js";
 import { fullyReserved, settleReservations } from "../../inventory/settlement.js";
 import { appendOrderEvent } from "../audit.js";
@@ -41,15 +42,21 @@ function settleOrder(
       const previousStatus = order.status;
       requireTransition(previousStatus, status);
 
-      if (consume && !(await fullyReserved(order._id, order.items, session))) {
+      const inventory = moduleEnabled("inventory");
+      const hasPhysicalItems = order.items.some(({ type }) => type === "PRODUCT");
+      if (
+        consume &&
+        hasPhysicalItems &&
+        (!inventory || !(await fullyReserved(order._id, order.items, session)))
+      ) {
         throw new Errors.MoleculerClientError(
           "Order is not fully reserved",
           409,
           "INSUFFICIENT_STOCK",
         );
       }
-      if (!consume) await cancelPendingTasks(order._id, session);
-      await settleReservations(order._id, consume, session);
+      if (!consume && moduleEnabled("production")) await cancelPendingTasks(order._id, session);
+      if (inventory) await settleReservations(order._id, consume, session);
 
       order.status = status;
       order.version += 1;

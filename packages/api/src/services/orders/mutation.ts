@@ -9,6 +9,8 @@ import { Errors, type Context } from "moleculer";
 import mongoose, { type ClientSession } from "mongoose";
 import type { ZodType } from "zod";
 import { requireAccess, type RequestMeta } from "../../auth.js";
+import { moduleEnabled } from "../../modules.js";
+import { OrderModel } from "../../models/order.js";
 import { ReadyIntentModel } from "../../models/ready-intent.js";
 import { OrderOperationModel } from "../../models/order-operation.js";
 import { parseRequest } from "../../validation.js";
@@ -62,7 +64,13 @@ export async function runMutation<T, P>(
         publish: (event) => events.push(domainEventSchema.parse(event)),
       });
       const ready = events.find((event) => event.type === "order.ready");
-      if (ready) await new ReadyIntentModel(ready).save({ session });
+      if (
+        ready &&
+        moduleEnabled("telegramNotifications") &&
+        (await OrderModel.exists({ _id: orderId, source: "TELEGRAM" }).session(session))
+      ) {
+        await new ReadyIntentModel(ready).save({ session });
+      }
       await new OrderOperationModel({
         scope,
         key,

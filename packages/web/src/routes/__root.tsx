@@ -1,8 +1,9 @@
-import type { QueryClient } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Link, Outlet } from "@tanstack/react-router";
 import { Card, theme } from "antd";
 import { AppHeader } from "../components/AppHeader";
 import { AppFooter } from "../components/AppFooter";
+import { installationOptions } from "../lib/installation";
 import { m } from "../paraglide/messages.js";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -35,12 +36,14 @@ function RootLayout() {
 
 function NotFoundPage() {
   const { token } = theme.useToken();
+  const { data } = useQuery(installationOptions);
+  const storefront = data?.modules.includes("storefront");
 
   return (
     <main className="mx-auto w-full max-w-6xl box-border px-5 py-6">
       <Card title={<h1 className="m-0">{m.page_not_found()}</h1>}>
-        <Link to="/" style={{ color: token.colorLink }}>
-          {m.back_to_catalog()}
+        <Link to={storefront ? "/" : "/workspace"} style={{ color: token.colorLink }}>
+          {storefront ? m.back_to_catalog() : m.section_workspace()}
         </Link>
       </Card>
     </main>

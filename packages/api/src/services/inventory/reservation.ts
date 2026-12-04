@@ -60,7 +60,7 @@ export async function reserveInventory(
 
   const order = await OrderModel.findById(request.orderId).session(session).lean();
   if (!order) throw new Errors.MoleculerClientError("Order not found", 404, "NOT_FOUND");
-  if (order.status !== "NEW") {
+  if (order.status !== "NEW" && !(order.status === "CONFIRMED" && order.inventoryUnchecked)) {
     throw new Errors.MoleculerClientError("Order cannot reserve stock", 409, "INVALID_TRANSITION");
   }
   if (await ReservationModel.exists({ orderId: order._id, status: "ACTIVE" }).session(session)) {
