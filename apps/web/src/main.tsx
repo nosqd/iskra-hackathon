@@ -4,6 +4,7 @@ import { App, ConfigProvider, theme } from "antd";
 import ruRU from "antd/locale/ru_RU";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { useTelegramColorScheme } from "./features/store/telegram";
 import { ApiError } from "./lib/api";
 import { useUiState } from "./lib/ui-state";
 import { m } from "./paraglide/messages.js";
@@ -65,7 +66,8 @@ function Dashboard() {
 }
 
 function Providers() {
-  const themeMode = useUiState((state) => state.themeMode);
+  const browserTheme = useUiState((state) => state.themeMode);
+  const themeMode = useTelegramColorScheme() ?? browserTheme;
   return (
     <ConfigProvider
       componentSize="small"
