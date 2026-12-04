@@ -60,27 +60,28 @@ validated using the named shared schemas. Path IDs use idParamsSchema; tracking 
 trackingParamsSchema. For path+body actions combine validated path params with body
 after preventing a body from overriding the path ID. GET requests have no JSON body.
 
-| Method and path                   | Request body / query             | Success DTO                                          | Access                                     |
-| --------------------------------- | -------------------------------- | ---------------------------------------------------- | ------------------------------------------ |
-| GET /api/catalog                  | catalogListRequestSchema (empty) | catalogListResponseSchema                            | public                                     |
-| GET /api/catalog/:id              | none                             | catalogReadResponseSchema                            | public                                     |
-| POST /api/orders                  | createOrderRequestSchema         | createOrderResponseSchema                            | guest, verified customer, or orders:create |
-| GET /api/orders                   | orderListRequestSchema (empty)   | orderListResponseSchema                              | orders:read                                |
-| GET /api/orders/:id               | none                             | orderReadResponseSchema                              | orders:read                                |
-| GET /api/tracking/:token          | none                             | trackingOrderSchema                                  | bearer-by-possession token                 |
-| PATCH /api/orders/:id             | updateOrderRequestSchema         | orderSchema                                          | orders:manage                              |
-| POST /api/orders/:id/confirm      | versionRequestSchema             | orderSchema                                          | orders:manage                              |
-| POST /api/orders/:id/cancel       | versionRequestSchema             | orderSchema                                          | orders:manage                              |
-| POST /api/orders/:id/complete     | versionRequestSchema             | orderSchema                                          | orders:manage                              |
-| GET /api/orders/:id/history       | none                             | orderHistoryResponseSchema                           | orders:read                                |
-| GET /api/inventory                | none                             | inventoryListResponseSchema                          | inventory:read                             |
-| POST /api/inventory/check         | inventoryCheckRequestSchema      | inventoryCheckResponseSchema                         | inventory:read                             |
-| GET /api/production               | none                             | productionListResponseSchema                         | production:read                            |
-| POST /api/production/:id/complete | versionRequestSchema             | productionTaskSchema                                 | production:manage                          |
-| GET /api/analytics/overview       | none                             | analyticsOverviewSchema                              | analytics:read                             |
-| POST /api/auth/telegram           | telegramAuthRequestSchema        | telegramAuthResponseSchema                           | public; verified initData                  |
-| GET /api/session                  | existing empty params            | sessionSchema today; employeeSessionSchema after A03 | session:read                               |
-| GET /api/health                   | existing empty params            | healthSchema                                         | existing                                   |
+| Method and path                   | Request body / query             | Success DTO                  | Access                                     |
+| --------------------------------- | -------------------------------- | ---------------------------- | ------------------------------------------ |
+| GET /api/catalog                  | catalogListRequestSchema (empty) | catalogListResponseSchema    | public                                     |
+| GET /api/catalog/:id              | none                             | catalogReadResponseSchema    | public                                     |
+| POST /api/orders                  | createOrderRequestSchema         | createOrderResponseSchema    | guest, verified customer, or orders:create |
+| GET /api/orders                   | orderListRequestSchema (empty)   | orderListResponseSchema      | orders:read                                |
+| GET /api/orders/:id               | none                             | orderReadResponseSchema      | orders:read                                |
+| GET /api/tracking/:token          | none                             | trackingOrderSchema          | bearer-by-possession token                 |
+| PATCH /api/orders/:id             | updateOrderRequestSchema         | orderSchema                  | orders:manage                              |
+| POST /api/orders/:id/confirm      | versionRequestSchema             | orderSchema                  | orders:manage                              |
+| POST /api/orders/:id/cancel       | versionRequestSchema             | orderSchema                  | orders:manage                              |
+| POST /api/orders/:id/complete     | versionRequestSchema             | orderSchema                  | orders:manage                              |
+| GET /api/orders/:id/history       | none                             | orderHistoryResponseSchema   | orders:read                                |
+| GET /api/inventory                | none                             | inventoryListResponseSchema  | inventory:read                             |
+| POST /api/inventory/check         | inventoryCheckRequestSchema      | inventoryCheckResponseSchema | inventory:read                             |
+| GET /api/production               | none                             | productionListResponseSchema | production:read                            |
+| POST /api/production/:id/complete | versionRequestSchema             | productionTaskSchema         | production:manage                          |
+| GET /api/analytics/overview       | none                             | analyticsOverviewSchema      | analytics:read                             |
+| POST /api/auth/telegram           | telegramAuthRequestSchema        | telegramAuthResponseSchema   | public; verified initData                  |
+| POST /api/session/login           | employeeLoginRequestSchema       | employeeLoginResponseSchema  | public; verified employee credentials      |
+| GET /api/session                  | existing empty params            | employeeSessionSchema        | session:read                               |
+| GET /api/health                   | existing empty params            | healthSchema                 | existing                                   |
 
 P1 catalog writes and filters are deliberately left to B05/C05/E05; version and audit
 contracts must not be bypassed to implement them.
@@ -110,10 +111,8 @@ assignee, internal stock, or audit). Verify guest replay and token access in B02
 
 ## Access
 
-employeeRolePermissions is the agreed role matrix for A03; it does not change the
-current viewer/admin gateway or account schema. A03 must update the account model,
-JWT/session mapping, route guards and protected actions together. Permissions are
-derived server-side, never accepted from a request. Operations can read relevant
+employeeRolePermissions is the role matrix used by the gateway and protected actions.
+The gateway derives permissions from the employee's current role in MongoDB. Operations can read relevant
 orders but cannot change commercial terms. Leader can read operational and
 analytics data. Viewer remains session-only. Admin has all declared permissions.
 

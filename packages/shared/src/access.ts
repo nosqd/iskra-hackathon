@@ -40,6 +40,17 @@ export const employeeSessionSchema = z.strictObject({
   permissions: z.array(businessPermissionSchema),
 });
 
+export const employeeLoginRequestSchema = z.strictObject({
+  subject: z.string().trim().min(1).max(200),
+  password: z.string().min(1).max(256),
+});
+
+export const employeeLoginResponseSchema = z.strictObject({
+  session: employeeSessionSchema,
+  accessToken: z.string().min(1),
+  expiresAt: timestampSchema,
+});
+
 export const telegramUserIdSchema = z.string().regex(/^[1-9][0-9]{0,15}$/);
 
 export const telegramAuthRequestSchema = z.strictObject({
@@ -58,6 +69,8 @@ export const telegramAuthResponseSchema = z.strictObject({
 });
 
 export type EmployeeSession = z.infer<typeof employeeSessionSchema>;
+export type EmployeeLoginRequest = z.infer<typeof employeeLoginRequestSchema>;
+export type EmployeeLoginResponse = z.infer<typeof employeeLoginResponseSchema>;
 export type TelegramAuthRequest = z.infer<typeof telegramAuthRequestSchema>;
 export type CustomerSession = z.infer<typeof customerSessionSchema>;
 export type TelegramAuthResponse = z.infer<typeof telegramAuthResponseSchema>;

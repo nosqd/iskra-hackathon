@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { businessPermissionSchema, employeeRoleSchema, employeeSessionSchema } from "./access.js";
 
 export const apiErrorSchema = z.object({
   error: z.object({
@@ -35,15 +36,9 @@ export const healthSchema = z.object({
   ),
 });
 
-export const roleSchema = z.enum(["viewer", "admin"]);
-export const permissionSchema = z.enum(["session:read", "dashboard:manage"]);
-
-export const sessionSchema = z.object({
-  id: z.string().regex(/^[0-9a-f]{24}$/),
-  subject: z.string().min(1),
-  role: roleSchema,
-  permissions: z.array(permissionSchema),
-});
+export const roleSchema = employeeRoleSchema;
+export const permissionSchema = businessPermissionSchema;
+export const sessionSchema = employeeSessionSchema;
 
 export type ComponentName = z.infer<typeof componentSchema>;
 export type HealthInstance = z.infer<typeof healthInstanceSchema>;

@@ -5,17 +5,16 @@ import {
   type InventoryCheckResponse,
 } from "@project/shared";
 import { Errors, type ActionSchema, type Context } from "moleculer";
-import type { RequestMeta } from "../../../auth.js";
+import { requireAccess, type RequestMeta } from "../../../auth.js";
 import { InventoryItemModel } from "../../../models/inventory-item.js";
 import { ProductModel } from "../../../models/product.js";
 import { zodParams } from "../../../validation.js";
-import { requireInventoryRead } from "../access.js";
 import { toInventoryItem } from "../stock.js";
 
 export const check = {
   params: zodParams(inventoryCheckRequestSchema),
   async handler(ctx: Context<InventoryCheckRequest, RequestMeta>): Promise<InventoryCheckResponse> {
-    requireInventoryRead(ctx.meta.user);
+    requireAccess(ctx.meta.user, "inventory:read");
     const { items } = ctx.params;
 
     const ids = items.map((item) => item.productId);

@@ -7,6 +7,7 @@
   ],
   "type": "module",
   "scripts": {
+    "account:upsert": "pnpm --filter @project/shared build && node --env-file-if-exists=../../.env --import tsx src/provision-account.ts",
     "dev": "node --env-file-if-exists=../../.env --watch --import tsx src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",

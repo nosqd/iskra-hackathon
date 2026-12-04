@@ -1,18 +1,49 @@
-import { sessionSchema, type Permission, type Role, type Session } from "@project/shared";
-import { errors as jwtErrors, jwtVerify } from "jose";
+import {
+  employeeLoginResponseSchema,
+  employeeRolePermissions,
+  employeeSessionSchema,
+  type BusinessPermission,
+  type EmployeeSession,
+} from "@project/shared";
+import { errors as jwtErrors, jwtVerify, SignJWT } from "jose";
 import { Errors } from "moleculer";
 import { env } from "./env.js";
 import { AccountModel } from "./models/account.js";
 
 export interface RequestMeta {
-  user?: Session;
+  user?: EmployeeSession;
   idempotencyKey?: string;
 }
 
-const rolePermissions: Record<Role, Permission[]> = {
-  viewer: ["session:read"],
-  admin: ["session:read", "dashboard:manage"],
-};
+const employeeTokenLifetimeSeconds = 30 * 60;
+
+export function toEmployeeSession(account: Pick<EmployeeSession, "id" | "subject" | "role">) {
+  const { id, subject, role } = account;
+  return employeeSessionSchema.parse({
+    id,
+    subject,
+    role,
+    permissions: employeeRolePermissions[role],
+  });
+}
+
+export async function issueEmployeeLogin(session: EmployeeSession) {
+  const issuedAt = Math.floor(Date.now() / 1000);
+  const expiresAt = issuedAt + employeeTokenLifetimeSeconds;
+  const accessToken = await new SignJWT({})
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setSubject(session.subject)
+    .setIssuer(env.JWT_ISSUER)
+    .setAudience(env.JWT_AUDIENCE)
+    .setIssuedAt(issuedAt)
+    .setExpirationTime(expiresAt)
+    .sign(env.JWT_SECRET);
+  return employeeLoginResponseSchema.parse({
+    session,
+    accessToken,
+    expiresAt: new Date(expiresAt * 1000).toISOString(),
+  });
+}
 
 export async function authenticateBearer(authorization: string | undefined) {
   const token = /^Bearer ([^\s]+)$/i.exec(authorization ?? "")?.[1];
@@ -23,11 +54,10 @@ export async function authenticateBearer(authorization: string | undefined) {
   if (!account)
     throw new Errors.MoleculerClientError("Account is not authorized", 403, "FORBIDDEN");
 
-  return sessionSchema.parse({
+  return toEmployeeSession({
     id: account._id.toHexString(),
     subject: account.subject,
     role: account.role,
-    permissions: rolePermissions[account.role],
   });
 }
 
@@ -46,14 +76,15 @@ async function verifySubject(token: string): Promise<string> {
   throw new Errors.MoleculerClientError("Invalid bearer token", 401, "UNAUTHORIZED");
 }
 
-export function requireAccess(
-  user: Session | undefined,
-  roles: readonly Role[],
-  permission: Permission,
-): Session {
+export function requireAccess(user: unknown, permission: BusinessPermission): EmployeeSession {
   if (!user) throw new Errors.MoleculerClientError("Authentication required", 401, "UNAUTHORIZED");
-  if (!roles.includes(user.role) || !user.permissions.includes(permission)) {
+  const session = employeeSessionSchema.safeParse(user);
+  if (!session.success) {
     throw new Errors.MoleculerClientError("Permission denied", 403, "FORBIDDEN");
   }
-  return user;
+  const rolePermissions: readonly BusinessPermission[] = employeeRolePermissions[session.data.role];
+  if (!rolePermissions.includes(permission) || !session.data.permissions.includes(permission)) {
+    throw new Errors.MoleculerClientError("Permission denied", 403, "FORBIDDEN");
+  }
+  return session.data;
 }

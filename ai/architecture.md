@@ -8,7 +8,7 @@ Each Moleculer service is registered from `apps/api/src/services/<name>/index.ts
 
 Project actions declare input schemas with `params: zodParams(schema)`. The broker validates each call and passes parsed data to the action in `ctx.params`. An invalid input produces a 422 `VALIDATION_ERROR`. Framework actions from Moleculer and moleculer-web use their bundled validation rules.
 
-JWTs use HS256 with an explicit issuer, audience, subject, and expiry. A trusted issuer supplies tokens. The gateway loads the principal and role from MongoDB using the verified subject and checks the permission declared on the matched alias. Protected actions enforce roles and permissions from broker metadata. The scaffold includes a protected session endpoint to exercise that boundary.
+Employee login verifies a salted scrypt password hash in MongoDB and issues a 30-minute HS256 JWT. The login route limits attempts per IP and the API process bounds concurrent password verifications. The same verifier accepts tokens signed by the configured trusted issuer. Tokens require an issuer, audience, subject, and expiry. The gateway loads the current role from MongoDB on each authenticated HTTP request and checks the permission declared on the matched alias. Protected actions use the same role matrix and verify the permission in broker metadata. Provisioning writes only the password hash to MongoDB.
 
 The `/status` route owns its URL filter, prefetches Query data, and refreshes the snapshot while visible. Ant Design owns presentation. Tailwind supplies layout and Zustand stores theme preference. Russian is the default Paraglide locale.
 
@@ -31,13 +31,13 @@ roles, order transitions, and the decision to use MongoDB replica-set transactio
 The gateway keeps explicit aliases for these actions. An alias returns HTTP 503 when its
 action is unavailable. The gateway passes the validated `Idempotency-Key` as
 `ctx.meta.idempotencyKey` for order and production mutations. Domain actions own
-idempotency storage and replay. Employee business permissions are introduced by A03.
+idempotency storage and replay. The shared employee role matrix defines business permissions.
 
 The inventory service provides protected, read-only stock list and shortage preview actions.
 Only physical catalog products have stock; a known physical product without a stock record
 has zero availability, an unknown ID returns 404, and service items return 422 rather than
 a claim about service capacity. The list returns existing physical stock records. Both
-actions require `inventory:read` (employee business permissions arrive with A03).
+actions require `inventory:read`.
 The preview does not reserve stock or write to MongoDB. Order/production mutations must
 recheck stock and update inventory and reservations conditionally in the same local,
 replica-set transaction; a previous preview is not a guarantee of allocation.
