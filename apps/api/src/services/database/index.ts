@@ -3,8 +3,10 @@ import mongoose from "mongoose";
 import { env } from "../../env.js";
 import { AccountModel } from "../../models/account.js";
 import { CustomerModel } from "../../models/customer.js";
+import { InventoryItemModel } from "../../models/inventory-item.js";
 import { OrderModel } from "../../models/order.js";
 import { ProductModel } from "../../models/product.js";
+import { ReservationModel } from "../../models/reservation.js";
 
 import { readiness } from "./actions/readiness.js";
 
@@ -19,8 +21,10 @@ export const databaseService = {
     await Promise.all([
       AccountModel.createIndexes(),
       CustomerModel.createIndexes(),
+      InventoryItemModel.createIndexes(),
       OrderModel.createIndexes(),
       ProductModel.createIndexes(),
+      ReservationModel.createIndexes(),
     ]);
   },
   async stopped() {

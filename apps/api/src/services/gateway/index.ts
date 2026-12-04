@@ -17,7 +17,7 @@ function rateLimitKey(req: IncomingMessage): string {
 export const gatewayService = {
   name: "gateway",
   mixins: [ApiGateway],
-  dependencies: ["health", "session", "catalog"],
+  dependencies: ["health", "session", "catalog", "inventory"],
   settings: {
     ip: env.HOST,
     port: env.PORT,

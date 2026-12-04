@@ -5,6 +5,7 @@ import { catalogService } from "./services/catalog/index.js";
 import { databaseService } from "./services/database/index.js";
 import { gatewayService } from "./services/gateway/index.js";
 import { healthService } from "./services/health/index.js";
+import { inventoryService } from "./services/inventory/index.js";
 import { sessionService } from "./services/session/index.js";
 import { telegram } from "./services/telegram/index.js";
 
@@ -18,6 +19,7 @@ const broker = new ServiceBroker({
 broker.createService(databaseService);
 broker.createService(catalogService);
 broker.createService(healthService);
+broker.createService(inventoryService);
 broker.createService(sessionService);
 broker.createService(gatewayService);
 if (telegram) broker.createService(telegram);
