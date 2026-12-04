@@ -16,7 +16,13 @@ export function ProductGallery({ product }: { product: PublicProduct }) {
 
   return (
     <section aria-label={m.catalog_gallery()} className="min-w-0">
-      <Carousel ref={carousel} dots={false} draggable infinite={false} afterChange={setIndex}>
+      <Carousel
+        ref={carousel}
+        dots={false}
+        draggable
+        infinite={false}
+        beforeChange={(_, next) => setIndex(next)}
+      >
         {imageIds.map((imageId) => (
           <ProductPhoto key={imageId} productId={id} imageId={imageId} name={name} />
         ))}
