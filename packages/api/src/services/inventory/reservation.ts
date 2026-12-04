@@ -4,7 +4,7 @@ import {
   type InventoryReserveResponse,
 } from "@iskra/shared";
 import { Errors } from "moleculer";
-import mongoose, { type ClientSession, type Types } from "mongoose";
+import type { ClientSession, Types } from "mongoose";
 import { InventoryAllocationModel } from "../../models/inventory-allocation.js";
 import { InventoryItemModel } from "../../models/inventory-item.js";
 import { OrderModel, type OrderItem } from "../../models/order.js";
@@ -40,16 +40,7 @@ async function allocateItem(orderId: Types.ObjectId, item: OrderItem, session: C
       { _id: stock._id, onHand: stock.onHand, reserved: stock.reserved },
       { $inc: { reserved } },
       { session },
-    ).catch((error: unknown) => {
-      if (error instanceof mongoose.mongo.MongoServerError && error.code === 112) {
-        throw new Errors.MoleculerClientError(
-          "Inventory changed during allocation",
-          409,
-          "CONFLICT",
-        );
-      }
-      throw error;
-    });
+    );
     if (update.modifiedCount !== 1) {
       throw new Errors.MoleculerClientError("Inventory changed during allocation", 409, "CONFLICT");
     }

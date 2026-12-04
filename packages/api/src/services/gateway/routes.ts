@@ -186,6 +186,12 @@ export const routes = [
       path: idParamsSchema,
       response: orderReadResponseSchema,
     },
+    "GET orders/:id/production": {
+      action: "production.listForOrder",
+      permission: "orders:read",
+      path: idParamsSchema,
+      response: productionListResponseSchema,
+    },
     "GET orders/:id/history": {
       action: "orders.history",
       permission: "orders:read",

@@ -1,5 +1,6 @@
 import {
   emptyParamsSchema,
+  idParamsSchema,
   productionListResponseSchema,
   type ProductionListResponse,
 } from "@iskra/shared";
@@ -14,6 +15,17 @@ export const list = {
   async handler(ctx: Context<Record<string, never>, RequestMeta>): Promise<ProductionListResponse> {
     requireAccess(ctx.meta.user, "production:read");
     const tasks = await ProductionTaskModel.find().sort({ dueAt: 1, _id: 1 }).lean();
+    return productionListResponseSchema.parse(tasks.map(toProductionTask));
+  },
+} satisfies ActionSchema;
+
+export const listForOrder = {
+  params: zodParams(idParamsSchema),
+  async handler(ctx: Context<{ id: string }, RequestMeta>): Promise<ProductionListResponse> {
+    requireAccess(ctx.meta.user, "orders:read");
+    const tasks = await ProductionTaskModel.find({ orderId: ctx.params.id })
+      .sort({ dueAt: 1, _id: 1 })
+      .lean();
     return productionListResponseSchema.parse(tasks.map(toProductionTask));
   },
 } satisfies ActionSchema;

@@ -40,8 +40,9 @@ session contracts remain compatible until A03 implements employee authentication
 Use canTransitionOrderStatus and validate additional business preconditions in actions.
 Self-transitions are not new mutations; return the persisted result on a recognized retry.
 New orders start at version 0. Every mutation compares expected version and increments it.
-Desired date and confirmed date are independent. Confirm requires an agreed date for
-production. The shortage quantity is an item-level snapshot, not an order status:
+Desired date and confirmed date are independent. Public tracking exposes the agreed date
+only after confirmation and while the order remains active or fulfilled. Confirm requires
+an agreed date for production. The shortage quantity is an item-level snapshot, not an order status:
 a NEW order has a provisional snapshot (or zero until checked); recheck in the confirmation
 transaction. Once confirmed it represents the outstanding unmet quantity. READY requires
 all physical goods reserved and no shortage; SERVICE-only readiness is manual agreement,
@@ -53,9 +54,9 @@ cancellation of a running task in MVP until staff resolves it. Confirmed edits t
 affect resources require cancellation/reconfirmation under an explicit workflow, not
 unrestricted PATCH. No negative stock or over-reservation.
 
-## REST aliases to implement in subsequent issues
+## REST aliases
 
-Paths below are proposed aliases, not existing routes. All request/response bodies are
+The table covers MVP aliases, including planned endpoints. All request and response bodies are
 validated using the named shared schemas. Path IDs use idParamsSchema; tracking uses
 trackingParamsSchema. For path+body actions combine validated path params with body
 after preventing a body from overriding the path ID. GET requests have no JSON body.
@@ -72,6 +73,7 @@ after preventing a body from overriding the path ID. GET requests have no JSON b
 | POST /api/orders/:id/confirm      | versionRequestSchema             | orderSchema                  | orders:manage                              |
 | POST /api/orders/:id/cancel       | versionRequestSchema             | orderSchema                  | orders:manage                              |
 | POST /api/orders/:id/complete     | versionRequestSchema             | orderSchema                  | orders:manage                              |
+| GET /api/orders/:id/production    | none                             | productionListResponseSchema | orders:read                                |
 | GET /api/orders/:id/history       | none                             | orderHistoryResponseSchema   | orders:read                                |
 | GET /api/inventory                | none                             | inventoryListResponseSchema  | inventory:read                             |
 | POST /api/inventory/check         | inventoryCheckRequestSchema      | inventoryCheckResponseSchema | inventory:read                             |
@@ -91,7 +93,8 @@ contracts must not be bypassed to implement them.
 Keep apiErrorSchema and its extensible string code; domainErrorCodeSchema enumerates
 the known MVP codes, not a breaking restriction on legacy errors. Return 400 malformed
 requests, 422 invalid schema/business inputs, 401 missing/invalid identity, 403 forbidden,
-404 missing resource, 409 VERSION_CONFLICT / INVALID_TRANSITION / INSUFFICIENT_STOCK /
+404 missing resource, 422 DUE_DATE_REQUIRED when shortages exist without an agreed date,
+409 VERSION_CONFLICT / INVALID_TRANSITION / INSUFFICIENT_STOCK / PRODUCTION_RUNNING /
 IDEMPOTENCY_CONFLICT / CONFLICT, 429 rate limited, 500 generic INTERNAL_ERROR.
 INSUFFICIENT_STOCK applies when no shortage plan is accepted, not to an ordinary preview.
 Do not expose sensitive details.

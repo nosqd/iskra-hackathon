@@ -129,18 +129,22 @@ export const createOrderRequestSchema = z.strictObject({
   desiredDueAt: timestampSchema.nullable(),
 });
 
-export const updateOrderRequestSchema = z
-  .strictObject({
-    version: versionSchema,
-    items: orderItemsInputSchema.optional(),
-    contact: customerContactSchema.optional(),
-    desiredDueAt: timestampSchema.nullable().optional(),
-    confirmedDueAt: timestampSchema.nullable().optional(),
-    assigneeId: objectIdSchema.nullable().optional(),
-  })
-  .refine((input) => Object.keys(input).some((key) => key !== "version"), {
-    message: "At least one editable field is required",
-  });
+const orderUpdateFields = z.strictObject({
+  version: versionSchema,
+  items: orderItemsInputSchema.optional(),
+  contact: customerContactSchema.optional(),
+  desiredDueAt: timestampSchema.nullable().optional(),
+  confirmedDueAt: timestampSchema.nullable().optional(),
+  assigneeId: objectIdSchema.nullable().optional(),
+});
+
+const hasEdits = (input: Record<string, unknown>) =>
+  Object.keys(input).some((key) => key !== "version" && key !== "id");
+const editMessage = { message: "At least one editable field is required" };
+export const updateOrderRequestSchema = orderUpdateFields.refine(hasEdits, editMessage);
+export const updateOrderParamsSchema = orderUpdateFields
+  .extend({ id: objectIdSchema })
+  .refine(hasEdits, editMessage);
 
 export const publicOrderItemSchema = z.strictObject({
   name: z.string().min(1).max(200),
