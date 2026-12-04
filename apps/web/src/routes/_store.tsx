@@ -29,14 +29,23 @@ function StoreLayout() {
             {m.store_name()}
           </Typography.Text>
           <nav aria-label={m.store_navigation()}>
-            <Link
-              to="/"
-              activeOptions={{ exact: true }}
-              className="inline-flex min-h-11 items-center"
-              style={{ color: token.colorLink }}
-            >
-              {m.catalog_title()}
-            </Link>
+            <div className="flex items-center gap-5">
+              <Link
+                to="/"
+                activeOptions={{ exact: true }}
+                className="inline-flex min-h-11 items-center"
+                style={{ color: token.colorLink }}
+              >
+                {m.catalog_title()}
+              </Link>
+              <Link
+                to="/cart"
+                className="inline-flex min-h-11 items-center"
+                style={{ color: token.colorLink }}
+              >
+                {m.cart_title()}
+              </Link>
+            </div>
           </nav>
         </div>
       </header>

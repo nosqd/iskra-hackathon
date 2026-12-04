@@ -1,16 +1,11 @@
 import type { PublicProduct } from "@project/shared";
+import { Link } from "@tanstack/react-router";
 import { Card, theme, Typography } from "antd";
 import { m } from "../../../paraglide/messages.js";
-import { getLocale } from "../../../paraglide/runtime.js";
+import { formatPrice } from "../format";
 
 export function ProductCard({ product }: { product: PublicProduct }) {
   const { token } = theme.useToken();
-  const rubles = `${product.priceMinor}e-2` as `${number}`;
-  const price = new Intl.NumberFormat(getLocale(), {
-    style: "currency",
-    currency: "RUB",
-    minimumFractionDigits: product.priceMinor % 100 === 0 ? 0 : 2,
-  }).format(rubles);
   const typeLabel = product.type === "PRODUCT" ? m.catalog_product() : m.catalog_service();
 
   return (
@@ -34,7 +29,9 @@ export function ProductCard({ product }: { product: PublicProduct }) {
           lineHeight: token.lineHeightHeading4,
         }}
       >
-        {product.name}
+        <Link to="/products/$id" params={{ id: product.id }}>
+          {product.name}
+        </Link>
       </Typography.Title>
       {product.description.trim() && (
         <Typography.Paragraph className="whitespace-pre-line" style={{ margin: 0 }}>
@@ -43,8 +40,13 @@ export function ProductCard({ product }: { product: PublicProduct }) {
       )}
       <div className="mt-auto pt-3">
         <Typography.Text strong style={{ fontSize: token.fontSizeHeading4 }}>
-          {price}
+          {formatPrice(product.priceMinor)}
         </Typography.Text>
+        <div className="mt-3">
+          <Link to="/products/$id" params={{ id: product.id }}>
+            {m.product_view()}
+          </Link>
+        </div>
       </div>
     </Card>
   );
