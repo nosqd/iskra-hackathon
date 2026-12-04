@@ -6,7 +6,7 @@ export class OrderOperation {
   @prop({ type: () => String, required: true })
   public scope!: string;
 
-  @prop({ type: () => String, required: true })
+  @prop({ type: () => String, required: true, select: false })
   public key!: string;
 
   @prop({ type: () => String, required: true })
