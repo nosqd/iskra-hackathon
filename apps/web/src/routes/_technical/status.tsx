@@ -3,14 +3,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Alert, Button, Card, Select, Table, Tag, type TableColumnsType } from "antd";
 import { z } from "zod";
-import { healthOptions } from "../lib/api";
-import { m } from "../paraglide/messages.js";
+import { healthOptions } from "../../lib/api";
+import { m } from "../../paraglide/messages.js";
 
 const searchSchema = z.object({
   service: z.string().min(1).optional().catch(undefined),
 });
 
-export const Route = createFileRoute("/status")({
+export const Route = createFileRoute("/_technical/status")({
   validateSearch: searchSchema,
   loader: ({ context }) => {
     void context.queryClient.prefetchQuery(healthOptions);

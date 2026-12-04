@@ -46,7 +46,11 @@ function Dashboard() {
       notification.error({ title: m.request_failed(), description: errorMessage(error) });
     };
     const client = new QueryClient({
-      queryCache: new QueryCache({ onError }),
+      queryCache: new QueryCache({
+        onError: (error, query) => {
+          if (!query.meta?.inlineError) onError(error);
+        },
+      }),
       mutationCache: new MutationCache({ onError }),
       defaultOptions: { queries: { retry: false } },
     });

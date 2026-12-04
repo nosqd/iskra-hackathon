@@ -27,5 +27,16 @@
   "request_invalid": "Проверьте введённые данные и попробуйте снова.",
   "request_rate_limited": "Слишком много запросов. Подождите и попробуйте ещё раз.",
   "page_not_found": "Страница не найдена",
-  "back_to_status": "К статусу сервисов"
+  "back_to_catalog": "К каталогу",
+  "store_name": "Искра",
+  "store_navigation": "Навигация по магазину",
+  "catalog_title": "Каталог",
+  "catalog_page_title": "Каталог · Искра",
+  "catalog_product": "Товар",
+  "catalog_service": "Услуга",
+  "catalog_sku": "Арт. {sku}",
+  "catalog_loading": "Загружаем каталог",
+  "catalog_empty": "В каталоге пока нет товаров и услуг",
+  "catalog_load_failed": "Не удалось загрузить каталог",
+  "catalog_retry": "Повторить"
 }
