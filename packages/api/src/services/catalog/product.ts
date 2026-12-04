@@ -1,5 +1,5 @@
 import { Errors } from "moleculer";
-import { productSchema, type PublicProduct } from "@iskra/shared";
+import { maxProductImages, productSchema, type PublicProduct } from "@iskra/shared";
 import type { Types } from "mongoose";
 import { ProductModel, type Product } from "../../models/product.js";
 
@@ -58,4 +58,13 @@ export function handleProductWriteError(error: unknown): never {
     throw new Errors.MoleculerClientError("SKU already exists", 409, "SKU_EXISTS");
   }
   throw error;
+}
+
+export async function readProductForImageUpload(id: string, revision: number) {
+  const product = await readProduct(id);
+  if ((product.revision ?? 0) !== revision) return productConflict();
+  if ((product.imageIds?.length ?? 0) >= maxProductImages) {
+    throw new Errors.MoleculerClientError("Product image limit reached", 422, "IMAGE_LIMIT");
+  }
+  return product;
 }

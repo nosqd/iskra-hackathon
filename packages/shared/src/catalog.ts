@@ -5,7 +5,6 @@ export const productTypeSchema = z.enum(["PRODUCT", "SERVICE"]);
 export const productImageIdSchema = z.uuidv4();
 export const maxProductImages = 8;
 export const maxProductImageBytes = 4 * 1024 * 1024;
-export const maxProductImageBase64Length = Math.ceil(maxProductImageBytes / 3) * 4;
 const imageIdsSchema = z.array(productImageIdSchema).max(maxProductImages);
 const revisionSchema = z.number().int().nonnegative();
 
@@ -34,8 +33,13 @@ export const productUpdateSchema = productInputSchema.omit({ type: true }).exten
   revision: revisionSchema,
 });
 export const productRevisionSchema = z.strictObject({ revision: revisionSchema });
-export const productImageUploadSchema = productRevisionSchema.extend({
-  base64: z.string().min(4).max(maxProductImageBase64Length),
+export const productImageUploadSchema = z.strictObject({
+  ticket: z.string().min(1).max(2048),
+});
+export const productImageUploadFormSchema = z.strictObject({
+  url: z.url({ protocol: /^https?$/ }),
+  fields: z.record(z.string(), z.string()),
+  ticket: productImageUploadSchema.shape.ticket,
 });
 export const productGallerySchema = productRevisionSchema
   .extend({

@@ -22,6 +22,8 @@ const businessMessages = new Map([
   ["SKU_EXISTS", "SKU already exists"],
   ["PRODUCT_CHANGED", "The product version has changed"],
   ["INVALID_PRODUCT_IMAGE", "Invalid product image"],
+  ["IMAGE_UPLOAD_MISSING", "Image upload missing"],
+  ["INVALID_IMAGE_UPLOAD", "Invalid image upload ticket"],
   ["IMAGE_LIMIT", "Product image limit reached"],
   ["DUE_DATE_REQUIRED", "Agree a due date before confirming a shortage"],
   ["PRODUCTION_RUNNING", "Production is in progress"],
