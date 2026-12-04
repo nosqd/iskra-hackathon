@@ -69,6 +69,10 @@ const natsUrl = makeValidator<string>((value) => {
 });
 
 const config = cleanEnv(process.env, {
+  S3_ENDPOINT: str({ default: "" }),
+  S3_BUCKET: str({ default: "" }),
+  S3_ACCESS_KEY_ID: str({ default: "" }),
+  S3_SECRET_ACCESS_KEY: str({ default: "" }),
   HOST: host({ default: "127.0.0.1" }),
   PORT: port({ default: 3000 }),
   MONGODB_URI: mongoUri(),

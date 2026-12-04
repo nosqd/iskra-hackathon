@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Alert, Button, InputNumber, Spin, Typography } from "antd";
 import { useState } from "react";
 import { useCart } from "../../features/store/cart";
+import { ProductGallery } from "../../features/store/components/product-gallery";
 import { formatPrice } from "../../features/store/format";
 import { productOptions } from "../../features/store/queries/catalog";
 import { ApiError } from "../../lib/api";
@@ -52,6 +53,7 @@ function ProductPage() {
       <Link to="/">{m.back_to_catalog()}</Link>
       <Typography.Title style={{ margin: 0 }}>{product.data.name}</Typography.Title>
       <Typography.Text type="secondary">{m.catalog_sku({ sku: product.data.sku })}</Typography.Text>
+      <ProductGallery key={`${id}:${product.data.imageIds.join(",")}`} product={product.data} />
       {product.data.description && (
         <Typography.Paragraph className="whitespace-pre-line">
           {product.data.description}
