@@ -17,12 +17,9 @@ import {
   sessionOptions,
 } from "../../lib/session";
 import { m } from "../../paraglide/messages.js";
-import { canOpenSection, getWorkspacePath, type WorkspacePath } from "./sections";
+import { canOpenSection, getWorkspacePath } from "./sections";
+import { loginDestination, SectionDisabled, SectionForbidden } from "./session-routing";
 import { WorkspaceShell } from "./WorkspaceShell";
-
-export function loginDestination(next?: WorkspacePath) {
-  return { to: "/workspace/login", search: { next }, replace: true } as const;
-}
 
 export function SessionPending() {
   return (
@@ -33,9 +30,6 @@ export function SessionPending() {
     </div>
   );
 }
-
-export class SectionForbidden extends Error {}
-export class SectionDisabled extends Error {}
 
 export function SessionError({ error, reset }: { error: unknown; reset?: () => void }) {
   const router = useRouter();

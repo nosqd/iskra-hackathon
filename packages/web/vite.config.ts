@@ -9,7 +9,16 @@ export default defineConfig(({ mode }) => {
   return {
     envDir: "../../",
     plugins: [
-      tanstackRouter({ target: "react", autoCodeSplitting: true }),
+      tanstackRouter({
+        target: "react",
+        autoCodeSplitting: true,
+        codeSplittingOptions: {
+          splitBehavior: ({ routeId }) =>
+            routeId.startsWith("/workspace")
+              ? [["component", "loader", "pendingComponent", "errorComponent", "notFoundComponent"]]
+              : undefined,
+        },
+      }),
       react(),
       tailwindcss(),
       paraglideVitePlugin({ project: "./project.inlang" }),

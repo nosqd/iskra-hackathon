@@ -4,11 +4,13 @@ import { m } from "../../paraglide/messages.js";
 
 const workspacePaths = [
   "/workspace",
+  "/workspace/storefront",
   "/workspace/orders",
   "/workspace/catalog",
   "/workspace/inventory",
   "/workspace/production",
   "/workspace/employees",
+  "/workspace/integrations",
   "/workspace/status",
 ] as const;
 
@@ -17,7 +19,17 @@ export type WorkspacePath = z.infer<typeof workspacePathSchema>;
 
 export const workspaceSections = {
   "/workspace": { label: m.workspace_overview, permission: "session:read" },
-  "/workspace/catalog": { label: m.workspace_catalog, permission: "catalog:manage" },
+  "/workspace/catalog": { label: m.workspace_catalog, permission: "catalog:read" },
+  "/workspace/storefront": {
+    label: m.workspace_storefront,
+    permission: "catalog:manage",
+    module: "storefront",
+  },
+  "/workspace/integrations": {
+    label: m.workspace_integrations,
+    permission: "integrations:read",
+    module: "telegramMiniApp",
+  },
   "/workspace/orders": { label: m.workspace_orders, permission: "orders:read" },
   "/workspace/inventory": {
     label: m.workspace_inventory,
@@ -61,3 +73,13 @@ export function getAllowedSections(
     (path) => sectionEnabled(path, modules) && canOpenSection(session, path),
   );
 }
+
+export const workspaceGroups = [
+  { title: null, paths: ["/workspace", "/workspace/storefront"] },
+  { title: m.workspace_sales, paths: ["/workspace/orders", "/workspace/catalog"] },
+  { title: m.workspace_operations, paths: ["/workspace/inventory", "/workspace/production"] },
+  {
+    title: m.workspace_administration,
+    paths: ["/workspace/employees", "/workspace/integrations", "/workspace/status"],
+  },
+] as const satisfies readonly { title: (() => string) | null; paths: readonly WorkspacePath[] }[];

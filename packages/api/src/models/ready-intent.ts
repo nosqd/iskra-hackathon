@@ -6,6 +6,7 @@ type DeliveryStatus = (typeof deliveryStatuses)[number];
 
 @index({ status: 1, occurredAt: 1 })
 @index({ status: 1, startedAt: 1 })
+@index({ status: 1, nextAttemptAt: 1, occurredAt: 1 })
 class ReadyIntent {
   @prop({ type: () => Schema.Types.ObjectId, required: true, unique: true })
   public eventId!: Types.ObjectId;
@@ -30,6 +31,9 @@ class ReadyIntent {
 
   @prop({ type: () => Date })
   public startedAt?: Date;
+
+  @prop({ type: () => Date })
+  public nextAttemptAt?: Date;
 
   @prop({ type: () => String })
   public failureCode?: string;

@@ -3,7 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { Button, theme } from "antd";
 import type { ReactNode } from "react";
 import { m } from "../../paraglide/messages.js";
-import { getAllowedSections, workspaceSections, type WorkspacePath } from "./sections";
+import {
+  getAllowedSections,
+  workspaceGroups,
+  workspaceSections,
+  type WorkspacePath,
+} from "./sections";
 
 export function WorkspaceShell({
   session,
@@ -20,6 +25,29 @@ export function WorkspaceShell({
 }) {
   const { token } = theme.useToken();
 
+  const allowed = new Set(getAllowedSections(session, modules));
+
+  function link(path: WorkspacePath) {
+    const active = path === currentPath;
+    return (
+      <Link
+        key={path}
+        to={path}
+        preload={false}
+        aria-current={active ? "page" : undefined}
+        className="block px-3 py-2"
+        style={{
+          background: active ? token.colorPrimaryBg : undefined,
+          color: active ? token.colorPrimaryText : token.colorText,
+          borderRadius: token.borderRadius,
+          textDecoration: "none",
+        }}
+      >
+        {workspaceSections[path].label()}
+      </Link>
+    );
+  }
+
   return (
     <div className="mx-auto grid w-full max-w-7xl flex-1 grid-rows-[auto_1fr] md:grid-cols-[15rem_minmax(0,1fr)] md:grid-rows-1">
       <aside
@@ -27,25 +55,18 @@ export function WorkspaceShell({
         style={{ background: token.colorBgContainer, borderColor: token.colorBorderSecondary }}
       >
         <nav aria-label={m.workspace_navigation()} className="flex flex-wrap gap-1 md:flex-col">
-          {getAllowedSections(session, modules).map((path) => {
-            const active = path === currentPath;
+          {workspaceGroups.map(({ title, paths }) => {
+            const visible = paths.filter((path) => allowed.has(path));
+            if (!visible.length) return null;
             return (
-              <Link
-                key={path}
-                to={path}
-                preload={false}
-                activeOptions={{ exact: true, includeSearch: false }}
-                className="px-3 py-2"
-                style={{
-                  background: active ? token.colorPrimaryBg : undefined,
-                  color: active ? token.colorPrimaryText : token.colorText,
-                  borderRadius: token.borderRadius,
-                  fontWeight: active ? token.fontWeightStrong : undefined,
-                  textDecoration: "none",
-                }}
-              >
-                {workspaceSections[path].label()}
-              </Link>
+              <div key={paths[0]} className="mb-2">
+                {title && (
+                  <div className="px-3 py-1 text-sm" style={{ color: token.colorTextSecondary }}>
+                    {title()}
+                  </div>
+                )}
+                {visible.map(link)}
+              </div>
             );
           })}
         </nav>

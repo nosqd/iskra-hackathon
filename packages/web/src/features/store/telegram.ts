@@ -17,17 +17,53 @@ declare global {
   }
 }
 
+const miniAppKey = "iskra-telegram-launch";
+let sdk: Promise<void> | undefined;
+
+export function isTelegramLaunch() {
+  const hasLaunchData = new URLSearchParams(location.hash.slice(1)).has("tgWebAppData");
+  if (window.Telegram?.WebApp?.initData) return true;
+  try {
+    if (hasLaunchData) sessionStorage.setItem(miniAppKey, "1");
+    return hasLaunchData || sessionStorage.getItem(miniAppKey) === "1";
+  } catch {
+    return hasLaunchData;
+  }
+}
+
+export function loadTelegramSdk() {
+  if (window.Telegram?.WebApp) return Promise.resolve();
+  if (sdk) return sdk;
+  sdk = new Promise<void>((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://telegram.org/js/telegram-web-app.js?65";
+    script.addEventListener("load", () => resolve(), { once: true });
+    script.addEventListener(
+      "error",
+      () => {
+        sdk = undefined;
+        script.remove();
+        reject(new Error("Telegram SDK failed to load"));
+      },
+      { once: true },
+    );
+    document.head.append(script);
+  });
+  return sdk;
+}
+
 export function useTelegramColorScheme() {
   const [colorScheme, setColorScheme] = useState<ColorScheme>();
 
   useEffect(() => {
-    const script = document.getElementById("telegram-web-app");
+    if (!isTelegramLaunch()) return;
+    let mounted = true;
     const root = document.documentElement;
     let disconnect: (() => void) | undefined;
 
     function connect() {
       const webApp = window.Telegram?.WebApp;
-      if (!webApp?.initData || disconnect) return;
+      if (!mounted || !webApp?.initData || disconnect) return;
 
       const updateTheme = () => setColorScheme(webApp.colorScheme);
       webApp.onEvent("themeChanged", updateTheme);
@@ -42,11 +78,10 @@ export function useTelegramColorScheme() {
       };
     }
 
-    script?.addEventListener("load", connect);
-    connect();
+    void loadTelegramSdk().then(connect, () => undefined);
 
     return () => {
-      script?.removeEventListener("load", connect);
+      mounted = false;
       disconnect?.();
     };
   }, []);

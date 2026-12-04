@@ -1,6 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRouteContext } from "@tanstack/react-router";
-import { Alert, Button, Card, Skeleton, Statistic, Table } from "antd";
+import {
+  Alert,
+  Button,
+  Card,
+  Empty,
+  Progress,
+  Skeleton,
+  Statistic,
+  Table,
+  theme,
+  Tooltip,
+} from "antd";
+import { sourceLabels } from "../labels";
+import { getLocale } from "../../../paraglide/runtime.js";
 import { m } from "../../../paraglide/messages.js";
 import { internalCatalogOptions, overviewOptions, useWorkspaceCredentials } from "../queries";
 
@@ -9,6 +22,7 @@ const metrics = [
   ["inProgressOrders", m.overview_in_progress_orders],
   ["readyOrders", m.overview_ready_orders],
   ["completedOrders", m.overview_completed_orders],
+  ["cancelledOrders", m.order_status_cancelled],
 ] as const;
 
 export function Overview() {
@@ -38,6 +52,7 @@ export function Overview() {
     );
   }
 
+  const total = data.bySource.reduce((sum, item) => sum + item.count, 0);
   return (
     <div className="flex flex-col gap-4">
       {overview.isRefetchError && (
@@ -58,6 +73,27 @@ export function Overview() {
           </Card>
         ))}
       </div>
+      <Card size="small" title={m.orders_by_source()}>
+        {total ? (
+          <ul className="m-0 list-none p-0">
+            {data.bySource.map(({ source, count }) => (
+              <li key={source}>
+                <Link to="/workspace/orders" search={{ source }}>
+                  {m.orders_source_count({ source: sourceLabels[source](), count: String(count) })}
+                </Link>
+                <Progress
+                  percent={Math.round((100 * count) / total)}
+                  showInfo={false}
+                  aria-label={sourceLabels[source]()}
+                />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty description={m.orders_no_data()} />
+        )}
+      </Card>
+      <DailyOrders orders={data.dailyOrders} />
       {production && (
         <section>
           <h2 className="mt-0">{m.ops_active_shortages()}</h2>
@@ -85,5 +121,51 @@ export function Overview() {
         </section>
       )}
     </div>
+  );
+}
+
+function DailyOrders({ orders }: { orders: { day: string; count: number }[] }) {
+  const { token } = theme.useToken();
+  const max = Math.max(0, ...orders.map(({ count }) => count));
+  const first = orders[0];
+  const last = orders.at(-1);
+  const date = new Intl.DateTimeFormat(getLocale(), {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+  return (
+    <Card size="small" title={m.orders_daily()}>
+      {!first || !last || max === 0 ? (
+        <Empty description={m.orders_no_data()} />
+      ) : (
+        <>
+          <ul className="m-0 flex h-28 list-none items-end gap-1 p-0" aria-label={m.orders_daily()}>
+            {orders.map(({ day, count }) => {
+              const label = m.orders_source_count({
+                source: date.format(new Date(day)),
+                count: String(count),
+              });
+              return (
+                <Tooltip title={label} key={day}>
+                  <li
+                    aria-label={label}
+                    className="flex-1"
+                    style={{
+                      background: token.colorPrimary,
+                      height: `max(2px, ${(100 * count) / max}%)`,
+                    }}
+                  />
+                </Tooltip>
+              );
+            })}
+          </ul>
+          <div className="mt-2 flex justify-between text-sm">
+            <span>{date.format(new Date(first.day))}</span>
+            <span>{date.format(new Date(last.day))}</span>
+          </div>
+        </>
+      )}
+    </Card>
   );
 }

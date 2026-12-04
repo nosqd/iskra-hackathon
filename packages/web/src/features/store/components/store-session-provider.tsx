@@ -1,16 +1,18 @@
 import { telegramAuthResponseSchema } from "@iskra/shared";
 import { useEffect, useState, type ReactNode } from "react";
 import { request } from "../../../lib/api";
+import { isTelegramLaunch, loadTelegramSdk } from "../telegram";
 import { StoreSessionContext } from "../telegram-session";
 
 function launchData() {
   return window.Telegram?.WebApp?.initData ?? "";
 }
 
-const openFromTelegram = new URLSearchParams(location.hash.slice(1)).has("tgWebAppData");
+const openFromTelegram = isTelegramLaunch();
 
 export function StoreSessionProvider({ children }: { children: ReactNode }) {
   const [initData, setInitData] = useState(launchData);
+  const [sdkSettled, setSdkSettled] = useState(() => Boolean(launchData()));
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{
     attempt: number;
@@ -19,11 +21,21 @@ export function StoreSessionProvider({ children }: { children: ReactNode }) {
   const [expired, setExpired] = useState(false);
 
   useEffect(() => {
-    const script = document.getElementById("telegram-web-app");
-    const onLoad = () => setInitData(launchData());
-    script?.addEventListener("load", onLoad);
-    onLoad();
-    return () => script?.removeEventListener("load", onLoad);
+    if (!openFromTelegram) return;
+    let mounted = true;
+    void loadTelegramSdk().then(
+      () => {
+        if (!mounted) return;
+        setInitData(launchData());
+        setSdkSettled(true);
+      },
+      () => {
+        if (mounted) setSdkSettled(true);
+      },
+    );
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -58,8 +70,9 @@ export function StoreSessionProvider({ children }: { children: ReactNode }) {
   }
 
   if (!initData && !openFromTelegram) return children;
-  const session =
-    !initData || expired
+  const session = !sdkSettled
+    ? ({ kind: "loading" } as const)
+    : !initData || expired
       ? ({ kind: "unavailable", retry } as const)
       : result?.attempt !== attempt
         ? ({ kind: "loading" } as const)

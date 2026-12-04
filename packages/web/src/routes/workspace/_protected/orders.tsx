@@ -1,24 +1,38 @@
-import { objectIdSchema, orderStatusSchema, type Order } from "@iskra/shared";
+import { objectIdSchema, orderSourceSchema, orderStatusSchema, type Order } from "@iskra/shared";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Alert, Button, Drawer, Select, Table, Tag } from "antd";
+import { Alert, Button, Drawer, Input, Select, Table, Tag } from "antd";
 import { useState } from "react";
 import { z } from "zod";
 import { formatPrice } from "../../../features/store/format";
 import { formatDate, orderStatusLabels, sourceLabels } from "../../../features/workspace/labels";
 import { OrderDetails } from "../../../features/workspace/orders/OrderDetails";
 import { OrderForm } from "../../../features/workspace/orders/OrderForm";
-import { ordersOptions } from "../../../features/workspace/queries";
+import { orderSearchOptions } from "../../../features/workspace/queries";
 import { sessionOptions } from "../../../lib/session";
 import { m } from "../../../paraglide/messages.js";
 
+const filtersSchema = z.object({
+  status: orderStatusSchema.optional().catch(undefined),
+  source: orderSourceSchema.optional().catch(undefined),
+  from: z.iso.date().optional().catch(undefined),
+  to: z.iso.date().optional().catch(undefined),
+  q: z.string().trim().min(1).max(100).optional().catch(undefined),
+  page: z.number().int().min(1).max(100000).optional().catch(undefined),
+});
+
 export const Route = createFileRoute("/workspace/_protected/orders")({
-  validateSearch: z.object({
-    order: objectIdSchema.optional().catch(undefined),
-    status: orderStatusSchema.optional().catch(undefined),
-  }),
-  loader: ({ context: { queryClient, credentials } }) => {
-    void queryClient.prefetchQuery(ordersOptions(credentials));
+  validateSearch: filtersSchema.extend({ order: objectIdSchema.optional().catch(undefined) }),
+  loaderDeps: ({ search: { order: _order, ...filters } }) => filters,
+  loader: ({ context: { queryClient, credentials }, deps }) => {
+    void queryClient.prefetchQuery(
+      orderSearchOptions(credentials, {
+        ...deps,
+        page: deps.page ?? 1,
+        pageSize: 20,
+        ...(deps.from && deps.to && deps.from > deps.to && { from: undefined, to: undefined }),
+      }),
+    );
   },
   component: OrdersPage,
 });
@@ -26,11 +40,22 @@ export const Route = createFileRoute("/workspace/_protected/orders")({
 function OrdersPage() {
   const { credentials, modules } = Route.useRouteContext();
   const { data: session } = useSuspenseQuery(sessionOptions(credentials));
-  const { order, status } = Route.useSearch();
+  const { order, ...filters } = Route.useSearch();
+  const { status, source, from, to, q, page = 1 } = filters;
+  const invalidPeriod = Boolean(from && to && from > to);
   const navigate = Route.useNavigate();
-  const query = useQuery(ordersOptions(credentials));
+  const query = useQuery(
+    orderSearchOptions(credentials, {
+      ...filters,
+      page,
+      pageSize: 20,
+      ...(invalidPeriod && { from: undefined, to: undefined }),
+    }),
+  );
   const [creating, setCreating] = useState(false);
-  const rows = (query.data ?? []).filter((row) => !status || row.status === status);
+  function changeFilters(changes: Partial<z.output<typeof filtersSchema>>) {
+    void navigate({ search: (previous) => ({ ...previous, ...changes, page: undefined }) });
+  }
   const canCreate = modules.includes("sales") && session.permissions.includes("orders:create");
   const inventory = modules.includes("inventory");
   const canManage = session.permissions.includes("orders:manage");
@@ -39,7 +64,45 @@ function OrdersPage() {
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0">{m.workspace_orders()}</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Input.Search
+            key={q ?? ""}
+            defaultValue={q}
+            maxLength={100}
+            allowClear
+            aria-label={m.orders_search()}
+            placeholder={m.orders_search()}
+            className="w-56"
+            onSearch={(value) => changeFilters({ q: value.trim() || undefined })}
+          />
+          <Select
+            allowClear
+            placeholder={m.orders_all_sources()}
+            aria-label={m.ops_source()}
+            value={source}
+            className="min-w-40"
+            options={orderSourceSchema.options.map((value) => ({
+              value,
+              label: sourceLabels[value](),
+            }))}
+            onChange={(value) => changeFilters({ source: value })}
+          />
+          <label>
+            {m.orders_from()}
+            <Input
+              type="date"
+              value={from ?? ""}
+              onChange={(event) => changeFilters({ from: event.target.value || undefined })}
+            />
+          </label>
+          <label>
+            {m.orders_to()}
+            <Input
+              type="date"
+              value={to ?? ""}
+              onChange={(event) => changeFilters({ to: event.target.value || undefined })}
+            />
+          </label>
           <Select
             allowClear
             placeholder={m.ops_all_statuses()}
@@ -50,9 +113,7 @@ function OrdersPage() {
               value,
               label: orderStatusLabels[value](),
             }))}
-            onChange={(value) =>
-              void navigate({ search: (previous) => ({ ...previous, status: value }) })
-            }
+            onChange={(value) => changeFilters({ status: value })}
           />
           {canCreate && (
             <Button type="primary" onClick={() => setCreating(true)}>
@@ -61,6 +122,7 @@ function OrdersPage() {
           )}
         </div>
       </div>
+      {invalidPeriod && <Alert type="warning" title={m.orders_invalid_period()} />}
       {query.isError && (
         <Alert
           type="error"
@@ -71,7 +133,17 @@ function OrdersPage() {
       <Table<Order>
         rowKey="id"
         loading={query.isPending}
-        dataSource={rows}
+        dataSource={query.data?.items ?? []}
+        pagination={{
+          current: page,
+          pageSize: 20,
+          total: query.data?.total ?? 0,
+          showSizeChanger: false,
+          onChange: (next) =>
+            void navigate({
+              search: (previous) => ({ ...previous, page: next === 1 ? undefined : next }),
+            }),
+        }}
         scroll={{ x: "max-content" }}
         columns={[
           {

@@ -3,6 +3,7 @@ import { Bot, GrammyError, InlineKeyboard } from "grammy";
 import type { Service, ServiceSchema } from "moleculer";
 import { env } from "../../env.js";
 import { moduleEnabled } from "../../modules.js";
+import { status as integrationStatus } from "./actions/status.js";
 import { auth } from "./actions/auth.js";
 import { notificationWorker, telegramRequestTimeoutSeconds } from "./notify.js";
 
@@ -15,7 +16,7 @@ export function telegramService(token: string): ServiceSchema {
   return {
     name: "telegram",
     dependencies: ["database", "health"],
-    actions: { auth, verify: { ...auth, visibility: "public" } },
+    actions: { auth, status: integrationStatus, verify: { ...auth, visibility: "public" } },
     events: {
       "order.ready"(this: Service) {
         notifications.wake(this);
@@ -66,4 +67,4 @@ export function telegramService(token: string): ServiceSchema {
 
 export const telegram = env.TELEGRAM_BOT_TOKEN
   ? telegramService(env.TELEGRAM_BOT_TOKEN)
-  : ({ name: "telegram", actions: { auth } } satisfies ServiceSchema);
+  : ({ name: "telegram", actions: { auth, status: integrationStatus } } satisfies ServiceSchema);
