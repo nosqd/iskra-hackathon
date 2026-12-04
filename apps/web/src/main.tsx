@@ -32,6 +32,8 @@ function errorMessage(error: unknown) {
   if (error instanceof ApiError) {
     if (error.status === 401) return m.request_authenticate();
     if (error.status === 403) return m.request_forbidden();
+    if (error.status === 409) return m.request_conflict();
+    if (error.status === 422) return m.request_invalid();
     if (error.status === 429) return m.request_rate_limited();
   }
   return m.request_try_again();

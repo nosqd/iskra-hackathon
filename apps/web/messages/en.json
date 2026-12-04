@@ -23,6 +23,8 @@
   "request_try_again": "Try again in a moment.",
   "request_authenticate": "Sign in to continue.",
   "request_forbidden": "This action requires permission.",
+  "request_conflict": "The request conflicts with the current data. Refresh and try again.",
+  "request_invalid": "Check the information you entered and try again.",
   "request_rate_limited": "Too many requests. Wait a moment and try again.",
   "page_not_found": "Page not found",
   "back_to_status": "Back to service status"
