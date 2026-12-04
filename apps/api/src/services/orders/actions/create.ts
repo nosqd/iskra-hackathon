@@ -2,9 +2,11 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID }
 import {
   createOrderRequestSchema,
   createOrderResponseSchema,
+  domainEventSchema,
   idempotencyKeySchema,
   type CreateOrderRequest,
   type CreateOrderResponse,
+  type DomainEvent,
 } from "@project/shared";
 import { Errors, type ActionSchema, type Context } from "moleculer";
 import mongoose from "mongoose";
@@ -40,12 +42,24 @@ function decryptResponse(value: string): CreateOrderResponse {
   );
 }
 
-async function replay(scope: string, key: string, requestHash: string) {
+function requestHashes(input: CreateOrderRequest) {
+  const normalized = {
+    ...input,
+    items: input.items.toSorted((first, second) => first.productId.localeCompare(second.productId)),
+    desiredDueAt: input.desiredDueAt === null ? null : new Date(input.desiredDueAt).toISOString(),
+  };
+  return {
+    normalized: createHash("sha256").update(JSON.stringify(normalized)).digest("hex"),
+    legacy: createHash("sha256").update(JSON.stringify(input)).digest("hex"),
+  };
+}
+
+async function replay(scope: string, key: string, hashes: ReturnType<typeof requestHashes>) {
   const operation = await OrderOperationModel.findOne({ scope, key })
     .select("requestHash encryptedResponse")
     .exec();
   if (!operation) return null;
-  if (operation.requestHash !== requestHash) {
+  if (operation.requestHash !== hashes.normalized && operation.requestHash !== hashes.legacy) {
     throw new Errors.MoleculerClientError(
       "Idempotency key already used",
       409,
@@ -57,6 +71,7 @@ async function replay(scope: string, key: string, requestHash: string) {
 
 export const create = {
   params: zodParams(createOrderRequestSchema),
+  tracing: false,
   async handler(ctx: Context<CreateOrderRequest, RequestMeta>): Promise<CreateOrderResponse> {
     const key = idempotencyKeySchema.safeParse(ctx.meta.idempotencyKey);
     if (!key.success) {
@@ -64,21 +79,24 @@ export const create = {
     }
     const actor = ctx.meta.user ? requireAccess(ctx.meta.user, "orders:create") : null;
     const scope = actor ? `CRM:${actor.id}` : "WEB";
-    const requestHash = createHash("sha256").update(JSON.stringify(ctx.params)).digest("hex");
-    const previous = await replay(scope, key.data, requestHash);
+    const hashes = requestHashes(ctx.params);
+    const previous = await replay(scope, key.data, hashes);
     if (previous) return previous;
+
+    if (
+      !actor &&
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key.data)
+    ) {
+      throw new Errors.MoleculerClientError(
+        "Guest checkout requires a random UUIDv4",
+        422,
+        "VALIDATION_ERROR",
+      );
+    }
 
     const session = await mongoose.startSession();
     let response: CreateOrderResponse | undefined;
-    let event:
-      | {
-          eventId: string;
-          orderId: string;
-          occurredAt: string;
-          orderVersion: number;
-          type: "order.created";
-        }
-      | undefined;
+    let event: DomainEvent | undefined;
     try {
       await session.withTransaction(async () => {
         const ids = ctx.params.items.map(({ productId }) => productId);
@@ -152,7 +170,7 @@ export const create = {
           actorId: actor ? new mongoose.Types.ObjectId(actor.id) : null,
           action: "CREATED",
           occurredAt,
-          operationId: key.data,
+          operationId: randomUUID(),
           status: "NEW",
           previousStatus: null,
           changedFields: ["contact", "items", "desiredDueAt", "source"],
@@ -166,31 +184,33 @@ export const create = {
             {
               scope,
               key: key.data,
-              requestHash,
+              requestHash: hashes.normalized,
               orderId: order._id,
               encryptedResponse: encryptResponse(response),
             },
           ],
           { session },
         );
-        event = {
+        event = domainEventSchema.parse({
           eventId: audit.id,
           orderId: order.id,
           occurredAt: occurredAt.toISOString(),
           orderVersion: 0,
           type: "order.created",
-        };
+        });
       });
     } catch (error) {
       const duplicate = error instanceof mongoose.mongo.MongoServerError && error.code === 11000;
-      const committed = duplicate ? await replay(scope, key.data, requestHash) : null;
+      const committed = duplicate ? await replay(scope, key.data, hashes) : null;
       if (committed) return committed;
       throw error;
     } finally {
       await session.endSession();
     }
     if (!response || !event) throw new Error("Order transaction did not commit");
-    ctx.emit("order.created", event);
+    await ctx.broker.emit("order.created", event).catch(() => {
+      ctx.broker.logger.warn("Order creation event delivery failed");
+    });
     return response;
   },
 } satisfies ActionSchema;

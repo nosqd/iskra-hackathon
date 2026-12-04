@@ -49,3 +49,11 @@ encrypted in the idempotency record using a key derived from `JWT_SECRET`, so a 
 can return the original token. Keep this secret stable while replay records remain;
 rotation makes old replay responses unreadable, although issued tracking tokens remain
 valid. Public tracking has a separate IP rate limit and returns no contact details.
+
+New guest checkout keys must be random UUIDv4 values. Creation hashes the parsed request
+with canonical item ordering and UTC milliseconds; exact retries of prior records also
+accept their original hash. Audit operation IDs are generated independently of checkout
+keys, and the domain event is emitted without inherited request metadata. The restricted
+idempotency model does not select its key by default. The nginx API and SPA tracking routes
+do not log tracking URLs and apply no-referrer. The Store app applies no-referrer across
+client-side navigation; external proxies must also redact tracking URLs.
