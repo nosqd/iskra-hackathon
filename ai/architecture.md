@@ -30,3 +30,12 @@ The gateway keeps explicit aliases for these actions. An alias returns HTTP 503 
 action is unavailable. The gateway passes the validated `Idempotency-Key` as
 `ctx.meta.idempotencyKey` for order and production mutations. Domain actions own
 idempotency storage and replay. Employee business permissions are introduced by A03.
+
+The inventory service provides protected, read-only stock list and shortage preview actions.
+Only physical catalog products have stock; a known physical product without a stock record
+has zero availability, an unknown ID returns 404, and service items return 422 rather than
+a claim about service capacity. The list returns existing physical stock records. Both
+actions require `inventory:read` (employee business permissions arrive with A03).
+The preview does not reserve stock or write to MongoDB. Order/production mutations must
+recheck stock and update inventory and reservations conditionally in the same local,
+replica-set transaction; a previous preview is not a guarantee of allocation.
