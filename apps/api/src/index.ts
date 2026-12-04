@@ -8,10 +8,12 @@ import { healthService } from "./services/health/index.js";
 import { inventoryService } from "./services/inventory/index.js";
 import { sessionService } from "./services/session/index.js";
 import { telegram } from "./services/telegram/index.js";
+import { ZodValidator } from "./validation.js";
 
 const broker = new ServiceBroker({
   nodeID: env.MOLECULER_NODE_ID || randomUUID(),
   namespace: env.MOLECULER_NAMESPACE,
+  validator: new ZodValidator({}),
   ...(env.MOLECULER_NATS_URL && {
     transporter: { type: "NATS", options: { url: env.MOLECULER_NATS_URL } },
   }),

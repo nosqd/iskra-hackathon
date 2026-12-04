@@ -6,6 +6,8 @@ The pnpm workspace has three packages. `apps/api` owns the Moleculer broker, RES
 
 Each Moleculer service is registered from `apps/api/src/services/<name>/index.ts`. Put owned actions in `services/<name>/actions/<action>.ts`. Lifecycle-only services need no action modules. The gateway exposes explicit REST aliases under `/api`. Valid requests and their responses use shared contracts. Public errors have the shape `{ error: { code, message, details? } }` with a stable string code. Unknown server failures use a generic message.
 
+Project actions declare input schemas with `params: zodParams(schema)`. The broker validates each call and passes parsed data to the action in `ctx.params`. An invalid input produces a 422 `VALIDATION_ERROR`. Framework actions from Moleculer and moleculer-web use their bundled validation rules.
+
 JWTs use HS256 with an explicit issuer, audience, subject, and expiry. A trusted issuer supplies tokens. The gateway loads the principal and role from MongoDB using the verified subject and checks the permission declared on the matched alias. Protected actions enforce roles and permissions from broker metadata. The scaffold includes a protected session endpoint to exercise that boundary.
 
 The `/status` route owns its URL filter, prefetches Query data, and refreshes the snapshot while visible. Ant Design owns presentation. Tailwind supplies layout and Zustand stores theme preference. Russian is the default Paraglide locale.

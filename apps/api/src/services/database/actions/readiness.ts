@@ -1,16 +1,15 @@
 import { emptyParamsSchema } from "@project/shared";
-import type { ActionSchema, Context } from "moleculer";
+import type { ActionSchema } from "moleculer";
 import mongoose from "mongoose";
 import { z } from "zod";
-import type { RequestMeta } from "../../../auth.js";
+import { zodParams } from "../../../validation.js";
 
 export const databaseReadinessSchema = z.object({ ready: z.boolean() });
 
 export const readiness = {
   visibility: "public",
-  params: { $$strict: true },
-  handler(ctx: Context<Record<string, never>, RequestMeta>) {
-    emptyParamsSchema.parse(ctx.params ?? {});
+  params: zodParams(emptyParamsSchema),
+  handler() {
     return databaseReadinessSchema.parse({ ready: mongoose.connection.readyState === 1 });
   },
 } satisfies ActionSchema;

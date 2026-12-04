@@ -33,6 +33,7 @@ import { Errors, type Context } from "moleculer";
 import type { ApiRouteSchema, IncomingRequest } from "moleculer-web";
 import type { ZodType } from "zod";
 import { authenticateBearer, type RequestMeta } from "../../auth.js";
+import { parseRequest } from "../../validation.js";
 
 interface Endpoint {
   action: string;
@@ -42,14 +43,6 @@ interface Endpoint {
   permission?: BusinessPermission;
   allowGuest?: boolean;
   idempotent?: boolean;
-}
-
-function validate<T>(schema: ZodType<T>, input: unknown): T {
-  const result = schema.safeParse(input);
-  if (!result.success) {
-    throw new Errors.MoleculerClientError("Invalid request parameters", 422, "VALIDATION_ERROR");
-  }
-  return result.data;
 }
 
 async function authorize(
@@ -79,7 +72,7 @@ function bodyParams(req: IncomingRequest, endpoint: Endpoint, body: unknown) {
       "UNSUPPORTED_MEDIA_TYPE",
     );
   }
-  return validate(endpoint.request ?? emptyParamsSchema, body);
+  return parseRequest(endpoint.request ?? emptyParamsSchema, body);
 }
 
 function requireBearerHeader(
@@ -129,8 +122,8 @@ function route(name: string, endpoints: Record<string, Endpoint>, writes = false
 
       const { params, query, body }: { params: unknown; query: unknown; body: unknown } =
         req.$params;
-      const path = validate(endpoint.path ?? emptyParamsSchema, params);
-      const queryParams = validate(
+      const path = parseRequest(endpoint.path ?? emptyParamsSchema, params);
+      const queryParams = parseRequest(
         writes ? emptyParamsSchema : (endpoint.request ?? emptyParamsSchema),
         query,
       );
@@ -138,7 +131,10 @@ function route(name: string, endpoints: Record<string, Endpoint>, writes = false
       req.$params = { ...input, ...path };
 
       if (endpoint.idempotent) {
-        ctx.meta.idempotencyKey = validate(idempotencyKeySchema, req.headers["idempotency-key"]);
+        ctx.meta.idempotencyKey = parseRequest(
+          idempotencyKeySchema,
+          req.headers["idempotency-key"],
+        );
       }
     },
     onAfterCall(_ctx, _route, req, res, data: unknown) {

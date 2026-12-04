@@ -8,6 +8,7 @@ import {
 import type { ActionSchema, Context } from "moleculer";
 import { z } from "zod";
 import type { RequestMeta } from "../../../auth.js";
+import { zodParams } from "../../../validation.js";
 import { databaseReadinessSchema } from "../../database/actions/readiness.js";
 
 const registeredServiceSchema = z.object({
@@ -53,9 +54,8 @@ function summarize(instances: HealthInstance[]): ServiceHealth["status"] {
 }
 
 export const read = {
-  params: { $$strict: true },
+  params: zodParams(emptyParamsSchema),
   async handler(ctx: HealthContext): Promise<Health> {
-    emptyParamsSchema.parse(ctx.params ?? {});
     const snapshot = await ctx.call(
       "$node.list",
       { withServices: true, onlyAvailable: false },
