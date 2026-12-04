@@ -22,7 +22,7 @@ The grammY service polls only when configured. Its status command calls a broker
 
 Deployment files are in `deploy/`. The backend image runs the compiled Node application as an unprivileged user. The frontend image serves the Vite build from Nginx with SPA fallback, gzip, and immutable caching for fingerprinted assets. Nginx forwards `/api/` to the Compose backend by service name, and Vite proxies it to the local API in development. Keep the API private when setting `TRUST_PROXY=true`. Nginx overwrites the forwarded IP header before the gateway uses it for rate limits.
 
-Compose binds development services to loopback. Its MongoDB service is intended for local development. Set a production MongoDB URI, a strong JWT secret, and the trusted issuer, audience, and CORS origins when deploying.
+Compose binds development services to loopback. Its MongoDB service starts a single-node replica set for local transactions and is intended for local development. Set a production replica-set MongoDB URI, a strong JWT secret, and the trusted issuer, audience, and CORS origins when deploying.
 
 ## MVP domain contracts
 
@@ -41,3 +41,11 @@ actions require `inventory:read`.
 The preview does not reserve stock or write to MongoDB. Order/production mutations must
 recheck stock and update inventory and reservations conditionally in the same local,
 replica-set transaction; a previous preview is not a guarantee of allocation.
+
+Order creation persists the customer, order, audit entry, and idempotency record in one
+MongoDB replica-set transaction, then emits `order.created` after commit. Its tracking
+token is random and only its SHA-256 digest is stored with the order. The response is
+encrypted in the idempotency record using a key derived from `JWT_SECRET`, so a retry
+can return the original token. Keep this secret stable while replay records remain;
+rotation makes old replay responses unreadable, although issued tracking tokens remain
+valid. Public tracking has a separate IP rate limit and returns no contact details.

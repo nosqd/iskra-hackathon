@@ -5,6 +5,8 @@ import { AccountModel } from "../../models/account.js";
 import { CustomerModel } from "../../models/customer.js";
 import { InventoryItemModel } from "../../models/inventory-item.js";
 import { OrderModel } from "../../models/order.js";
+import { OrderOperationModel } from "../../models/order-operation.js";
+import { OrderEventModel } from "../../models/order-event.js";
 import { ProductModel } from "../../models/product.js";
 import { ReservationModel } from "../../models/reservation.js";
 
@@ -23,6 +25,8 @@ export const databaseService = {
       CustomerModel.createIndexes(),
       InventoryItemModel.createIndexes(),
       OrderModel.createIndexes(),
+      OrderOperationModel.createIndexes(),
+      OrderEventModel.createIndexes(),
       ProductModel.createIndexes(),
       ReservationModel.createIndexes(),
     ]);
