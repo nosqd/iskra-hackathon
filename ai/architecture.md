@@ -6,7 +6,7 @@ The pnpm workspace has three packages. `apps/api` owns the Moleculer broker, RES
 
 Each Moleculer service is registered from `apps/api/src/services/<name>/index.ts`. Put owned actions in `services/<name>/actions/<action>.ts`. Lifecycle-only services need no action modules. The gateway exposes explicit REST aliases under `/api`. Valid requests and their responses use shared contracts. Public errors have the shape `{ error: { code, message, details? } }` with a stable string code. Unknown server failures use a generic message.
 
-JWTs use HS256 with an explicit issuer, audience, subject, and expiry. A trusted issuer supplies tokens. The gateway loads the principal and role from MongoDB using the verified subject. Protected actions enforce roles and permissions from broker metadata. The scaffold includes a protected session endpoint to exercise that boundary.
+JWTs use HS256 with an explicit issuer, audience, subject, and expiry. A trusted issuer supplies tokens. The gateway loads the principal and role from MongoDB using the verified subject and checks the permission declared on the matched alias. Protected actions enforce roles and permissions from broker metadata. The scaffold includes a protected session endpoint to exercise that boundary.
 
 The `/status` route owns its URL filter, prefetches Query data, and refreshes the snapshot while visible. Ant Design owns presentation. Tailwind supplies layout and Zustand stores theme preference. Russian is the default Paraglide locale.
 
@@ -26,4 +26,7 @@ Compose binds development services to loopback. Its MongoDB service is intended 
 
 See [the A01 domain contract](domain-contracts.md) for wire DTOs, planned REST aliases,
 roles, order transitions, and the decision to use MongoDB replica-set transactions.
-The contract does not enable these endpoints or replace existing runtime authentication.
+The gateway keeps explicit aliases for these actions. An alias returns HTTP 503 when its
+action is unavailable. The gateway passes the validated `Idempotency-Key` as
+`ctx.meta.idempotencyKey` for order and production mutations. Domain actions own
+idempotency storage and replay. Employee business permissions are introduced by A03.
