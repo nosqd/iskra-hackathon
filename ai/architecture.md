@@ -1,10 +1,10 @@
 # Architecture
 
-The pnpm workspace has three packages. `apps/api` owns the Moleculer broker, REST gateway, MongoDB models, authentication, and Telegram integration. `apps/web` is a client-rendered Vite app. `packages/shared` publishes Zod contracts and inferred types for both applications.
+The pnpm workspace has three packages. `packages/api` owns the Moleculer broker, REST gateway, MongoDB models, authentication, and Telegram integration. `packages/web` is a client-rendered Vite app. `packages/shared` publishes Zod contracts and inferred types for both applications.
 
 ## Runtime boundaries
 
-Each Moleculer service is registered from `apps/api/src/services/<name>/index.ts`. Put owned actions in `services/<name>/actions/<action>.ts`. Lifecycle-only services need no action modules. The gateway exposes explicit REST aliases under `/api`. Valid requests and their responses use shared contracts. Public errors have the shape `{ error: { code, message, details? } }` with a stable string code. Unknown server failures use a generic message.
+Each Moleculer service is registered from `packages/api/src/services/<name>/index.ts`. Put owned actions in `services/<name>/actions/<action>.ts`. Lifecycle-only services need no action modules. The gateway exposes explicit REST aliases under `/api`. Valid requests and their responses use shared contracts. Public errors have the shape `{ error: { code, message, details? } }` with a stable string code. Unknown server failures use a generic message.
 
 Project actions declare input schemas with `params: zodParams(schema)`. The broker validates each call and passes parsed data to the action in `ctx.params`. An invalid input produces a 422 `VALIDATION_ERROR`. Framework actions from Moleculer and moleculer-web use their bundled validation rules.
 

@@ -2,7 +2,7 @@
   "name": "dashboard-workspace",
   "private": true,
   "scripts": {
-    "dev": "pnpm --filter @project/shared build && pnpm --parallel --filter @project/api --filter @project/web dev",
+    "dev": "pnpm --filter @iskra/shared build && pnpm --parallel --filter @iskra/api --filter @iskra/web dev",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "lint": "oxlint --deny-warnings --report-unused-disable-directives-severity error",

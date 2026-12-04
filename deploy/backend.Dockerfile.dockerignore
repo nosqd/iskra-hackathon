@@ -6,7 +6,7 @@ ai
 **/dist
 **/.env
 **/.env.*
-apps/web/src/paraglide
-apps/web/src/routeTree.gen.ts
-apps/web/project.inlang/cache
-apps/web/project.inlang/project_id
+packages/web/src/paraglide
+packages/web/src/routeTree.gen.ts
+packages/web/project.inlang/cache
+packages/web/project.inlang/project_id
