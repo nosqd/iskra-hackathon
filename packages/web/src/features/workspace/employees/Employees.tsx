@@ -209,6 +209,7 @@ function EmployeeForm({
     >
       <Form
         layout="vertical"
+        size="middle"
         disabled={pending}
         onFinish={(values) => void submit(values)}
         initialValues={{ role: employee?.role ?? "viewer", disabled: employee?.disabled ?? false }}

@@ -1,3 +1,4 @@
+import { CalendarOutlined } from "@ant-design/icons";
 import { Form, Input } from "antd";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
@@ -35,7 +36,11 @@ export function OrderDueField({
         },
       ]}
     >
-      <Input placeholder={m.order_date_format()} maxLength={16} />
+      <Input
+        prefix={<CalendarOutlined aria-hidden="true" />}
+        placeholder={m.order_date_format()}
+        maxLength={16}
+      />
     </Form.Item>
   );
 }

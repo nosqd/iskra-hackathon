@@ -45,13 +45,15 @@ export function ProductForm({ product, close }: { product?: Product; close: () =
   return (
     <Modal
       open
+      width={560}
       title={product ? m.catalog_edit_product() : m.catalog_create_product()}
+      okButtonProps={{ size: "middle" }}
       okText={m.catalog_save()}
       cancelText={m.catalog_cancel()}
       confirmLoading={write.isPending}
       closable={!write.isPending}
       keyboard={!write.isPending}
-      cancelButtonProps={{ disabled: write.isPending }}
+      cancelButtonProps={{ disabled: write.isPending, size: "middle" }}
       mask={{ closable: false }}
       onCancel={close}
       onOk={() => form.submit()}
@@ -59,6 +61,7 @@ export function ProductForm({ product, close }: { product?: Product; close: () =
       <Form
         form={form}
         layout="vertical"
+        size="middle"
         initialValues={initialValues}
         onFinish={(fields) => void submit(fields)}
       >
@@ -66,26 +69,28 @@ export function ProductForm({ product, close }: { product?: Product; close: () =
           <Alert type="warning" title={m.catalog_conflict()} className="mb-4" />
         )}
         {invalid && <Alert type="error" title={m.catalog_invalid_fields()} className="mb-4" />}
-        <Form.Item name="sku" label={m.catalog_sku_field()} rules={required}>
-          <Input maxLength={64} />
-        </Form.Item>
         <Form.Item name="name" label={m.catalog_name_field()} rules={required}>
           <Input maxLength={200} />
         </Form.Item>
+        <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
+          <Form.Item name="sku" label={m.catalog_sku_field()} rules={required}>
+            <Input maxLength={64} />
+          </Form.Item>
+          <Form.Item name="type" label={m.catalog_type_field()} rules={required}>
+            <Select
+              disabled={Boolean(product)}
+              options={[
+                { value: "PRODUCT", label: m.catalog_product() },
+                { value: "SERVICE", label: m.catalog_service() },
+              ]}
+            />
+          </Form.Item>
+        </div>
         <Form.Item name="description" label={m.catalog_description_field()}>
-          <Input.TextArea maxLength={4000} rows={3} />
-        </Form.Item>
-        <Form.Item name="type" label={m.catalog_type_field()} rules={required}>
-          <Select
-            disabled={Boolean(product)}
-            options={[
-              { value: "PRODUCT", label: m.catalog_product() },
-              { value: "SERVICE", label: m.catalog_service() },
-            ]}
-          />
+          <Input.TextArea maxLength={4000} rows={4} showCount />
         </Form.Item>
         <Form.Item name="price" label={m.catalog_price_field()} rules={required}>
-          <InputNumber stringMode min="0" precision={2} className="w-full" />
+          <InputNumber stringMode min="0" precision={2} style={{ width: "100%" }} />
         </Form.Item>
       </Form>
     </Modal>

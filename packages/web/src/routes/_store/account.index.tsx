@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { Alert, Button, Card, Descriptions, Space, Spin } from "antd";
+import { Alert, Button, Descriptions, Space, Spin } from "antd";
 import { z } from "zod";
 import {
   accountOptions,
@@ -52,33 +52,41 @@ function AccountPage() {
     );
 
   return (
-    <Card title={m.customer_account_title()} className="mx-auto max-w-xl">
-      <Space orientation="vertical" className="w-full">
-        {oauthError && <Alert type="warning" title={m.customer_google_failed()} />}
-        <Descriptions
-          column={1}
-          items={[
-            { key: "name", label: m.customer_name(), children: account.data.name },
-            { key: "login", label: m.workspace_subject(), children: account.data.username ?? "—" },
-            {
-              key: "google",
-              label: "Google",
-              children: account.data.googleLinked
-                ? m.customer_google_linked()
-                : m.customer_google_unlinked(),
-            },
-          ]}
-        />
-        <Space wrap>
-          <Link to="/my-orders">{m.customer_orders_title()}</Link>
-          {options.data?.google && !account.data.googleLinked && (
-            <Button loading={google.isPending} onClick={() => google.mutate()}>
-              {m.customer_google_link()}
-            </Button>
-          )}
-          <Button onClick={signOut}>{m.workspace_sign_out()}</Button>
+    <section className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <h1 className="app-page-title m-0">{m.customer_account_title()}</h1>
+      <div className="form-panel">
+        <Space orientation="vertical" size="large" className="w-full">
+          {oauthError && <Alert type="warning" title={m.customer_google_failed()} />}
+          <Descriptions
+            bordered
+            column={1}
+            items={[
+              { key: "name", label: m.customer_name(), children: account.data.name },
+              {
+                key: "login",
+                label: m.workspace_subject(),
+                children: account.data.username ?? "—",
+              },
+              {
+                key: "google",
+                label: "Google",
+                children: account.data.googleLinked
+                  ? m.customer_google_linked()
+                  : m.customer_google_unlinked(),
+              },
+            ]}
+          />
+          <Space wrap>
+            <Link to="/my-orders">{m.customer_orders_title()}</Link>
+            {options.data?.google && !account.data.googleLinked && (
+              <Button loading={google.isPending} onClick={() => google.mutate()}>
+                {m.customer_google_link()}
+              </Button>
+            )}
+            <Button onClick={signOut}>{m.workspace_sign_out()}</Button>
+          </Space>
         </Space>
-      </Space>
-    </Card>
+      </div>
+    </section>
   );
 }

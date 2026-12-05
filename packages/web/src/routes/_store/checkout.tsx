@@ -13,7 +13,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Alert, Button, Form, Input, Spin, Typography } from "antd";
 import { useRef, useState } from "react";
 import { useCart } from "../../features/store/cart";
-import { CartItems } from "../../features/store/components/cart-items";
+import { CartItems, CartSummary } from "../../features/store/components/cart-items";
 import { OrderSuccess } from "../../features/store/components/order-success";
 import { TelegramSessionStatus } from "../../features/store/components/telegram-session-status";
 import { useStoreSession } from "../../features/store/telegram-session";
@@ -162,8 +162,10 @@ function CheckoutPage() {
   if (result) return <OrderSuccess result={result} />;
 
   return (
-    <section className="flex max-w-3xl flex-col gap-5">
-      <Typography.Title style={{ margin: 0 }}>{m.checkout_title()}</Typography.Title>
+    <section className="flex flex-col gap-6">
+      <Typography.Title className="app-page-title" style={{ margin: 0 }}>
+        {m.checkout_title()}
+      </Typography.Title>
       {catalog.isPending && <Spin description={m.catalog_loading()} />}
       {catalog.isError && (
         <Alert
@@ -180,17 +182,27 @@ function CheckoutPage() {
         />
       )}
       {catalog.isSuccess && count > 0 && count === selected.length && (
-        <>
-          <CartItems products={selected} editable={false} />
-          <Typography.Paragraph type="secondary">{m.checkout_price_note()}</Typography.Paragraph>
+        <div className="purchase-grid checkout-grid">
+          <aside className="form-panel checkout-review flex min-w-0 flex-col gap-4">
+            <h2 className="form-section-title mb-0">{m.store_order_summary()}</h2>
+            <CartItems products={selected} editable={false} />
+            <CartSummary products={selected}>
+              <Typography.Text type="secondary">{m.checkout_price_note()}</Typography.Text>
+              <Link to="/cart" className="app-secondary-link">
+                {m.cart_view()}
+              </Link>
+            </CartSummary>
+          </aside>
           <Form<CheckoutValues>
             form={form}
             layout="vertical"
+            size="large"
             scrollToFirstError={{ focus: true }}
             onFinish={(values) => void submit(values)}
-            className="max-w-lg"
+            className="form-panel checkout-form"
             noValidate
           >
+            <h2 className="form-section-title">{m.store_contacts()}</h2>
             <Form.Item
               name="name"
               label={m.checkout_name()}
@@ -198,12 +210,17 @@ function CheckoutPage() {
             >
               <Input autoComplete="name" maxLength={200} />
             </Form.Item>
-            <Form.Item name="phone" label={m.checkout_phone()} extra={m.order_contact_hint()}>
-              <Input type="tel" autoComplete="tel" maxLength={40} />
-            </Form.Item>
-            <Form.Item name="email" label={m.checkout_email()}>
-              <Input type="email" autoComplete="email" maxLength={254} />
-            </Form.Item>
+            <div className="grid grid-cols-1 gap-x-3 md:grid-cols-2">
+              <Form.Item name="phone" label={m.checkout_phone()}>
+                <Input type="tel" autoComplete="tel" maxLength={40} />
+              </Form.Item>
+              <Form.Item name="email" label={m.checkout_email()}>
+                <Input type="email" autoComplete="email" maxLength={254} />
+              </Form.Item>
+            </div>
+            <Typography.Paragraph type="secondary" className="text-xs" style={{ marginTop: -8 }}>
+              {m.order_contact_hint()}
+            </Typography.Paragraph>
             <OrderDueField name="desiredDueAt" label={m.checkout_due_at()} />
             <TelegramSessionStatus />
             {validationErrors.length > 0 && (
@@ -215,6 +232,7 @@ function CheckoutPage() {
             )}
             <Button
               type="primary"
+              block
               htmlType="submit"
               loading={mutation.isPending}
               disabled={!canSubmit || mutation.isPending}
@@ -222,9 +240,11 @@ function CheckoutPage() {
               {m.checkout_submit()}
             </Button>
           </Form>
-        </>
+        </div>
       )}
-      <Link to="/cart">{m.cart_view()}</Link>
+      {(!catalog.isSuccess || count === 0 || count !== selected.length) && (
+        <Link to="/cart">{m.cart_view()}</Link>
+      )}
     </section>
   );
 }

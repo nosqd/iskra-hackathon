@@ -1,6 +1,7 @@
 import { CustomerAccountProvider } from "../features/store/account/session";
 import { createFileRoute, notFound, Outlet, redirect } from "@tanstack/react-router";
 import { StoreSessionProvider } from "../features/store/components/store-session-provider";
+import { ConfigProvider } from "antd";
 import { installationOptions } from "../lib/installation";
 
 export const Route = createFileRoute("/_store")({
@@ -33,10 +34,12 @@ function Store() {
 
 function StoreLayout() {
   return (
-    <div className="store-layout">
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
-        <Outlet />
-      </main>
-    </div>
+    <ConfigProvider componentSize="middle">
+      <div className="store-layout">
+        <main className="mx-auto box-border w-full max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
+          <Outlet />
+        </main>
+      </div>
+    </ConfigProvider>
   );
 }
