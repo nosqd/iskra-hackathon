@@ -144,3 +144,52 @@ configuration.
 Order search filters by source, status, UTC creation date and literal text in order number
 or contact fields. The table stores filters and page in the URL. The overview chart
 uses stored order counts by source and by UTC day for the last 14 days, including cancelled orders.
+
+## Single-server production kit
+
+Copy [deploy/prod](../deploy/prod/) to the server. Create DNS records for the app and
+S3 domains and substitute both names in the supplied Nginx configs. Install the two
+configs in `/etc/nginx/conf.d/`, then run `nginx -t`, reload Nginx and use
+`certbot --nginx -d iskra.example.com -d s3.iskra.example.com` with the actual domain
+names. Complete browser setup over HTTPS. Only Nginx needs public ports. The public S3
+vhost accepts upload requests at the bucket path and preserves the Host used for signing.
+If you change `S3_BUCKET`, adjust that path in the S3 config as well.
+
+The kit pins MinIO AIStor Server and the AIStor Client. Obtain an appropriate
+[AIStor license](https://docs.min.io/aistor/operations/licenses/) and save it as
+`minio.license` next to the Compose file, or set `MINIO_LICENSE_FILE` to an existing file.
+From the kit directory run:
+
+```sh
+./generate-env.sh iskra.example.com s3.iskra.example.com
+./minio-deploy.sh
+docker compose up -d --wait
+```
+
+The env script preserves existing assignments and creates its file with mode 600.
+Back up the `.env` and both named volumes. Keep MongoDB credentials and its replica key
+stable when reusing the database volume. The storage script provisions a private bucket
+and a dedicated user with object permissions under `products/`. If you change the API's
+S3 credentials after running the storage script, recreate the API container to load them.
+
+For browser setup, open the app and enter the value of `ISKRA_SETUP_SECRET` from the
+server's `.env` in the wizard. Choose a name and modules and create the administrator.
+Use a single API node for first-run setup and configure NATS after setup. An
+explicit `ISKRA_MODULES` fixes the module selection. Existing installations with
+employee accounts keep the setup endpoint closed. Once complete, the setup secret can
+be cleared. Configure Telegram in `.env` before setup if you want to enable its modules
+in the wizard.
+
+To create an administrator from the Compose host with Bash, use:
+
+```bash
+read -rsp 'Admin password (15 characters minimum): ' iskra_admin_password
+printf '\n'
+printf '%s\n' "$iskra_admin_password" |
+  docker compose exec -T api node dist/provision-account.js --create-admin admin
+unset iskra_admin_password
+```
+
+Sign in at `/workspace/login`. Reusing the login exits with an error and keeps the saved
+role and password. Creating the first employee through the CLI closes browser setup and
+uses the current module profile.

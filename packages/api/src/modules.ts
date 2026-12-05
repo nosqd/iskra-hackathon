@@ -2,6 +2,7 @@ import { enabledModulesSchema, moduleSchema, type InstallationModule } from "@is
 import { Errors } from "moleculer";
 import mongoose, { type ClientSession } from "mongoose";
 import { env } from "./env.js";
+import { AccountModel } from "./models/account.js";
 import { CustomerModel } from "./models/customer.js";
 import { InstallationModel } from "./models/installation.js";
 import { OrderModel } from "./models/order.js";
@@ -9,23 +10,28 @@ import { ProductionTaskModel, activeProductionStatuses } from "./models/producti
 import { ReadyIntentModel } from "./models/ready-intent.js";
 import { ReservationModel } from "./models/reservation.js";
 
-const installationId = "installation";
+export const installationId = "installation";
 const telegramModules = ["telegramMiniApp", "telegramNotifications"] as const;
-let enabled: readonly InstallationModule[] | undefined;
+let enabled: InstallationModule[] | undefined;
+let name: string | undefined;
+let setupRequired = false;
 
-function defaultModules() {
+export function defaultModules() {
   const modules = moduleSchema.options.filter(
     (module) => module !== "telegramMiniApp" && module !== "telegramNotifications",
   );
   return env.TELEGRAM_BOT_TOKEN ? [...modules, ...telegramModules] : modules;
 }
 
-function configuredModules() {
+export function configuredModules() {
   if (!env.ISKRA_MODULES) return undefined;
   return enabledModulesSchema.parse(env.ISKRA_MODULES.split(",").map((module) => module.trim()));
 }
 
-async function checkDependencies(next: readonly InstallationModule[], session: ClientSession) {
+export async function checkDependencies(
+  next: readonly InstallationModule[],
+  session: ClientSession,
+) {
   if (
     !next.includes("inventory") &&
     (await ReservationModel.exists({ status: "ACTIVE" }).session(session))
@@ -83,19 +89,22 @@ async function checkDependencies(next: readonly InstallationModule[], session: C
 
 export async function initializeModules() {
   const requested = configuredModules();
-  enabled = await mongoose.connection.transaction(async (session) => {
-    const saved = await InstallationModel.findById(installationId).session(session).lean();
-    const modules = enabledModulesSchema.parse(requested ?? saved?.modules ?? defaultModules());
+  const saved = await mongoose.connection.transaction(async (session) => {
+    const current = await InstallationModel.findById(installationId).session(session).lean();
+    const modules = enabledModulesSchema.parse(requested ?? current?.modules ?? defaultModules());
     const next = moduleSchema.options.filter((module) => modules.includes(module));
     if (next.includes("telegramMiniApp") && !env.TELEGRAM_BOT_TOKEN && !env.MOLECULER_NATS_URL) {
       throw new Error("telegramMiniApp requires TELEGRAM_BOT_TOKEN");
     }
+    const pending = Boolean(
+      env.ISKRA_SETUP_SECRET && !current?.name && !(await AccountModel.exists({}).session(session)),
+    );
     if (
-      saved &&
-      next.length === saved.modules.length &&
-      next.every((module) => saved.modules.includes(module))
+      current &&
+      next.length === current.modules.length &&
+      next.every((module) => current.modules.includes(module))
     ) {
-      return next;
+      return { modules: next, name: current.name, pending };
     }
 
     await checkDependencies(next, session);
@@ -104,8 +113,25 @@ export async function initializeModules() {
       { $set: { modules: next } },
       { upsert: true, session },
     );
-    return next;
+    return { modules: next, name: current?.name, pending };
   });
+  enabled = saved.modules;
+  name = saved.name;
+  setupRequired = saved.pending;
+  if (setupRequired && env.MOLECULER_NATS_URL) {
+    throw new Error("Complete first-run setup on one API node before configuring NATS");
+  }
+}
+
+export async function installationState() {
+  if (setupRequired && (await AccountModel.exists({}))) {
+    const saved = await InstallationModel.findById(installationId).lean();
+    if (!saved) throw new Error("Installation profile missing");
+    enabled = saved.modules;
+    name = saved.name;
+    setupRequired = false;
+  }
+  return { modules: enabledModules(), name, setupRequired };
 }
 
 export function enabledModules() {

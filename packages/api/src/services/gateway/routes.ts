@@ -33,6 +33,8 @@ import {
   inventoryCheckResponseSchema,
   inventoryListResponseSchema,
   installationSchema,
+  setupOptionsSchema,
+  setupRequestSchema,
   managedCatalogSchema,
   productImageUploadFormSchema,
   productGallerySchema,
@@ -66,7 +68,7 @@ import type { ApiRouteSchema, IncomingRequest } from "moleculer-web";
 import { z, type ZodType } from "zod";
 import { authenticateBearer, requireAccess, type RequestMeta } from "../../auth.js";
 import { authenticateCustomer, requireCustomer } from "../../customer-auth.js";
-import { requireModule } from "../../modules.js";
+import { installationState, requireModule } from "../../modules.js";
 import { parseRequest } from "../../validation.js";
 import { rateLimitKey } from "./rate-limit.js";
 
@@ -81,6 +83,7 @@ interface Endpoint {
   publicModule?: InstallationModule;
   idempotent?: boolean;
   image?: boolean;
+  availableDuringSetup?: boolean;
 }
 
 async function authorize(
@@ -160,6 +163,13 @@ function route(name: string, endpoints: Record<string, Endpoint>, writes = false
     use: protectedRoute ? [requireBearerHeader] : [],
     async onBeforeCall(ctx: Context<unknown, RequestMeta>, _route, req) {
       const endpoint = getEndpoint(req);
+      if (!endpoint.availableDuringSetup && (await installationState()).setupRequired) {
+        throw new Errors.MoleculerClientError(
+          "Installation setup required",
+          503,
+          "SERVICE_UNAVAILABLE",
+        );
+      }
       if (endpoint.publicModule) requireModule(endpoint.publicModule, "public");
       await authorize(ctx, req, endpoint);
 
@@ -205,6 +215,7 @@ export const routes = [
   route("public-read", {
     "GET installation/storefront": {
       action: "installation.storefront",
+      availableDuringSetup: true,
       response: emptyParamsSchema,
     },
     "GET customer/auth/options": {
@@ -212,8 +223,17 @@ export const routes = [
       response: customerAuthOptionsSchema,
       publicModule: "storefront",
     },
-    "GET installation": { action: "installation.read", response: installationSchema },
-    "GET health": { action: "health.read", response: healthSchema },
+    "GET installation": {
+      action: "installation.read",
+      response: installationSchema,
+      availableDuringSetup: true,
+    },
+    "GET installation/setup": {
+      action: "installation.setupOptions",
+      response: setupOptionsSchema,
+      availableDuringSetup: true,
+    },
+    "GET health": { action: "health.read", response: healthSchema, availableDuringSetup: true },
     "GET catalog": {
       action: "catalog.list",
       request: catalogListRequestSchema,
@@ -232,9 +252,25 @@ export const routes = [
     },
   }),
   {
+    ...route(
+      "installation-setup",
+      {
+        "POST installation/setup": {
+          action: "installation.setup",
+          request: setupRequestSchema,
+          response: installationSchema,
+          availableDuringSetup: true,
+        },
+      },
+      true,
+    ),
+    rateLimit: { window: 60_000, limit: 10, headers: true, key: rateLimitKey },
+  },
+  {
     ...route("tracking-read", {
       "GET tracking/:token": {
         action: "orders.track",
+        availableDuringSetup: true,
         path: trackingParamsSchema,
         response: trackingOrderSchema,
       },

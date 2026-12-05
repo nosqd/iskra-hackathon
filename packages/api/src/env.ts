@@ -111,6 +111,12 @@ const config = cleanEnv(process.env, {
   HOST: host({ default: "127.0.0.1" }),
   PORT: port({ default: 3000 }),
   MONGODB_URI: mongoUri(),
+  ISKRA_SETUP_SECRET: makeValidator<string>((value) => {
+    if (value && !/^[A-Za-z0-9_-]{32,256}$/.test(value)) {
+      throw new Error("Expected an installation secret of 32 to 256 URL-safe characters");
+    }
+    return value;
+  })({ default: "" }),
   ISKRA_MODULES: str({ default: "" }),
   JWT_ISSUER: url(),
   JWT_AUDIENCE: required(),

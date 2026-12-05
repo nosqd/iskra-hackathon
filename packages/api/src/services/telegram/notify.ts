@@ -1,5 +1,6 @@
 import { GrammyError, InlineKeyboard, type Api } from "grammy";
 import type { Service } from "moleculer";
+import { installationState } from "../../modules.js";
 import { CustomerModel } from "../../models/customer.js";
 import { OrderModel } from "../../models/order.js";
 import { ReadyIntentModel } from "../../models/ready-intent.js";
@@ -43,6 +44,8 @@ export function notificationWorker(api: Api, storeUrl: string) {
   let active: Promise<void> | undefined;
 
   async function deliver(service: Service) {
+    const { modules, setupRequired } = await installationState();
+    if (setupRequired || !modules.includes("telegramNotifications")) return;
     const available = {
       $or: [
         ...pending.$or,

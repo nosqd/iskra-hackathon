@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createEmployeeSchema } from "./employees.js";
 
 export const requiredModules = ["workspace", "accounts", "orders", "audit", "catalog"] as const;
 export const optionalModules = [
@@ -15,7 +16,7 @@ export const moduleSchema = z.enum([...requiredModules, ...optionalModules]);
 export type InstallationModule = z.infer<typeof moduleSchema>;
 type OptionalModule = (typeof optionalModules)[number];
 
-const dependencies: Record<OptionalModule, readonly InstallationModule[]> = {
+export const moduleDependencies: Record<OptionalModule, readonly InstallationModule[]> = {
   sales: ["catalog", "orders"],
   storefront: ["catalog", "orders"],
   inventory: ["catalog"],
@@ -34,10 +35,29 @@ export const enabledModulesSchema = z.array(moduleSchema).superRefine((enabled, 
   }
   for (const module of optionalModules) {
     if (!modules.has(module)) continue;
-    const missing = dependencies[module].filter((dependency) => !modules.has(dependency));
+    const missing = moduleDependencies[module].filter((dependency) => !modules.has(dependency));
     for (const dependency of missing) issue(`${module} requires ${dependency}`);
   }
 });
 
-export const installationSchema = z.strictObject({ modules: enabledModulesSchema });
+const installationNameSchema = z.string().trim().min(1).max(100);
+
+export const installationSchema = z.strictObject({
+  modules: enabledModulesSchema,
+  name: installationNameSchema.optional(),
+  setupRequired: z.boolean().default(false),
+});
+
+export const setupOptionsSchema = z.strictObject({
+  modules: enabledModulesSchema,
+  available: z.array(moduleSchema),
+  modulesLocked: z.boolean(),
+});
+
+export const setupRequestSchema = createEmployeeSchema.omit({ role: true }).extend({
+  name: installationNameSchema,
+  modules: enabledModulesSchema,
+  secret: z.string().min(32).max(256),
+});
+export type SetupRequest = z.infer<typeof setupRequestSchema>;
 export type Installation = z.infer<typeof installationSchema>;

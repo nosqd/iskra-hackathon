@@ -2,7 +2,7 @@ import type { Health } from "@iskra/shared";
 import { Bot, GrammyError, InlineKeyboard } from "grammy";
 import type { Service, ServiceSchema } from "moleculer";
 import { env } from "../../env.js";
-import { moduleEnabled } from "../../modules.js";
+import { configuredModules, installationState, moduleEnabled } from "../../modules.js";
 import { status as integrationStatus } from "./actions/status.js";
 import { auth } from "./actions/auth.js";
 import { notificationWorker, telegramRequestTimeoutSeconds } from "./notify.js";
@@ -24,7 +24,11 @@ export function telegramService(token: string): ServiceSchema {
     },
     created() {
       bot.chatType("private").command("start", async (ctx) => {
-        if (!moduleEnabled("telegramMiniApp") || !storeUrl) {
+        if (
+          (await installationState()).setupRequired ||
+          !moduleEnabled("telegramMiniApp") ||
+          !storeUrl
+        ) {
           await ctx.reply("Магазин пока недоступен.");
           return;
         }
@@ -47,8 +51,11 @@ export function telegramService(token: string): ServiceSchema {
       bot.catch(() => this.logger.warn("Telegram update failed"));
     },
     async started() {
-      if (moduleEnabled("telegramNotifications")) notifications.start(this);
-      if (!moduleEnabled("telegramMiniApp") && !env.TELEGRAM_STATUS_USER_ID) return;
+      const { setupRequired } = await installationState();
+      const awaitingSetup = setupRequired && !configuredModules();
+      if (awaitingSetup || moduleEnabled("telegramNotifications")) notifications.start(this);
+      if (!awaitingSetup && !moduleEnabled("telegramMiniApp") && !env.TELEGRAM_STATUS_USER_ID)
+        return;
       void bot.start().catch((error: unknown) => {
         if (error instanceof GrammyError && error.error_code === 409) {
           this.logger.error(

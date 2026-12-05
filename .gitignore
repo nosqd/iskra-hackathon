@@ -9,3 +9,4 @@ packages/web/src/paraglide/
 packages/web/src/routeTree.gen.ts
 packages/web/project.inlang/cache/
 packages/web/project.inlang/project_id
+deploy/prod/minio.license
