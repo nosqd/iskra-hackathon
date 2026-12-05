@@ -341,5 +341,6 @@
   "order_contact_hint": "A phone number or an email address is enough.",
   "order_version_conflict": "This order has changed. Open the latest version before trying again.",
   "order_due_edit_hint": "Choose Edit terms, enter the agreed due date, and confirm the order again.",
-  "order_copy_number": "Copy order number"
+  "order_copy_number": "Copy order number",
+  "order_date_format": "DD.MM.YYYY HH:MM"
 }

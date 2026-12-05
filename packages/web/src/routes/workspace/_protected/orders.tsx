@@ -152,7 +152,7 @@ function OrdersPage() {
         }}
         className="order-table"
         tableLayout="fixed"
-        scroll={{ x: 880 }}
+        scroll={{ x: 970 }}
         columns={[
           {
             title: m.ops_number(),
@@ -177,7 +177,15 @@ function OrdersPage() {
             ),
           },
           { title: m.ops_source(), width: 100, render: (_, row) => sourceLabels[row.source]() },
-          { title: m.ops_customer(), width: 144, render: (_, row) => row.contact.name },
+          {
+            title: m.ops_customer(),
+            width: 144,
+            render: (_, row) => (
+              <span className="line-clamp-2" title={row.contact.name}>
+                {row.contact.name}
+              </span>
+            ),
+          },
           {
             title: m.ops_status(),
             width: 150,
@@ -190,13 +198,22 @@ function OrdersPage() {
               </>
             ),
           },
-          { title: m.ops_total(), width: 118, render: (_, row) => formatPrice(row.totalMinor) },
+          {
+            title: m.ops_total(),
+            width: 118,
+            align: "right",
+            render: (_, row) => formatPrice(row.totalMinor),
+          },
           {
             title: m.ops_desired_due(),
-            width: 122,
+            width: 134,
             render: (_, row) => formatDate(row.desiredDueAt),
           },
-          { title: m.ops_agreed_due(), render: (_, row) => formatDate(row.confirmedDueAt) },
+          {
+            title: m.ops_agreed_due(),
+            width: 140,
+            render: (_, row) => formatDate(row.confirmedDueAt),
+          },
         ]}
       />
       {order && (

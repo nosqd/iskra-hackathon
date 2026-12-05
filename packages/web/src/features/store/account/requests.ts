@@ -27,7 +27,8 @@ export function storeReturn(value?: string) {
     (!["/", "/cart", "/checkout", "/my-orders", "/account", "/status"].includes(
       url.pathname.replace(/\/$/, "") || "/",
     ) &&
-      !/^\/products\/[a-f0-9]{24}\/?$/i.test(url.pathname))
+      !/^\/products\/[a-f0-9]{24}\/?$/i.test(url.pathname) &&
+      !/^\/tracking\/[a-f0-9]{64}\/?$/.test(url.pathname))
   )
     return "/my-orders";
   return `${url.pathname}${url.search}${url.hash}`;

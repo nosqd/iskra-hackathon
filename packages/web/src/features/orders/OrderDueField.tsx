@@ -1,9 +1,19 @@
-import { DatePicker, Form } from "antd";
-import type { Dayjs } from "dayjs";
-import { useRef, type ComponentRef } from "react";
+import { Form, Input } from "antd";
+import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
 import { m } from "../../paraglide/messages.js";
 
+dayjs.extend(customParseFormat);
+
 const format = "DD.MM.YYYY HH:mm";
+
+export function parseOrderDue(value?: string) {
+  return value?.trim() ? dayjs(value.trim(), format, true) : null;
+}
+
+export function formatOrderDue(value?: string | null) {
+  return value ? dayjs(value).format(format) : "";
+}
 
 export function OrderDueField({
   name,
@@ -12,30 +22,20 @@ export function OrderDueField({
   name: "desiredDueAt" | "confirmedDueAt";
   label: string;
 }) {
-  const picker = useRef<ComponentRef<typeof DatePicker>>(null);
   return (
     <Form.Item
       name={name}
       label={label}
       rules={[
         {
-          validator: (_rule, value: Dayjs | null | undefined) => {
-            const typed = picker.current?.nativeElement.querySelector("input")?.value.trim();
-            return !typed || typed === value?.format(format)
-              ? Promise.resolve()
-              : Promise.reject(new Error(m.order_date_invalid()));
-          },
+          validator: (_rule, value?: string) =>
+            parseOrderDue(value)?.isValid() === false
+              ? Promise.reject(new Error(m.order_date_invalid()))
+              : Promise.resolve(),
         },
       ]}
     >
-      <DatePicker
-        ref={picker}
-        showTime
-        needConfirm={false}
-        preserveInvalidOnBlur
-        format={format}
-        className="w-full"
-      />
+      <Input placeholder={m.order_date_format()} maxLength={16} />
     </Form.Item>
   );
 }

@@ -1,6 +1,6 @@
 import { ShoppingCartOutlined, UserOutlined } from "@ant-design/icons";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { Link, useNavigate, useRouterState, type HistoryState } from "@tanstack/react-router";
 import { Button, Dropdown, theme } from "antd";
 import { useState } from "react";
 import { clearCustomerAccount } from "../features/store/account/requests";
@@ -86,6 +86,7 @@ export function AppHeader() {
                     key={first}
                     to={first}
                     preload={false}
+                    activeOptions={{ exact: true }}
                     aria-current={active === group ? "location" : undefined}
                   >
                     {group.title()}
@@ -94,7 +95,12 @@ export function AppHeader() {
               );
             })}
             {storefront && (
-              <Link to="/" preload={false} aria-current={workspace ? undefined : "location"}>
+              <Link
+                to="/"
+                preload={false}
+                activeOptions={{ exact: true }}
+                aria-current={workspace ? undefined : "location"}
+              >
                 {m.section_store()}
               </Link>
             )}
@@ -137,6 +143,11 @@ function AccountMenu({
   );
 
   const icon = <UserOutlined />;
+  const customerLogin = {
+    to: "/account/login",
+    search: { next: pathname.startsWith("/tracking/") ? undefined : href },
+    state: (previous: HistoryState) => ({ ...previous, loginReturnTo: href }),
+  } as const;
   if (!account && !workspaceAccess && !telegram) {
     return (
       <Button
@@ -146,8 +157,7 @@ function AccountMenu({
         icon={icon}
         onClick={() => {
           if (storefront && !pathname.startsWith("/workspace")) {
-            if (pathname !== "/account/login")
-              void navigate({ to: "/account/login", search: { next: href } });
+            if (pathname !== "/account/login") void navigate(customerLogin);
             return;
           }
           if (pathname !== "/workspace/login") {
@@ -192,11 +202,7 @@ function AccountMenu({
             ? [
                 {
                   key: "customer",
-                  label: (
-                    <Link to="/account/login" search={{ next: href }}>
-                      {m.account_sign_in()}
-                    </Link>
-                  ),
+                  label: <Link {...customerLogin}>{m.account_sign_in()}</Link>,
                 },
               ]
             : []),

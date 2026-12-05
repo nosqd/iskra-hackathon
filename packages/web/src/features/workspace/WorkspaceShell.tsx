@@ -40,6 +40,7 @@ export function WorkspaceShell({
                 key={path}
                 to={path}
                 preload={false}
+                activeOptions={{ exact: true }}
                 aria-current={path === currentPath ? "page" : undefined}
               >
                 {workspaceSections[path].label()}

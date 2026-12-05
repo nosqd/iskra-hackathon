@@ -1,5 +1,4 @@
-import { OrderDueField } from "../../orders/OrderDueField";
-import dayjs, { type Dayjs } from "dayjs";
+import { formatOrderDue, OrderDueField, parseOrderDue } from "../../orders/OrderDueField";
 import {
   describeOrderIssue,
   orderErrorIssues,
@@ -25,8 +24,8 @@ interface Values {
   phone?: string;
   email?: string;
   items: { productId: string; quantity: number }[];
-  desiredDueAt: Dayjs | null;
-  confirmedDueAt: Dayjs | null;
+  desiredDueAt?: string;
+  confirmedDueAt?: string;
 }
 
 function LineFields({ products }: { products: CatalogListResponse }) {
@@ -43,7 +42,15 @@ function LineFields({ products }: { products: CatalogListResponse }) {
                 name={[name, "productId"]}
                 className="col-span-2 mb-2 sm:col-span-1"
                 label={m.ops_product()}
-                rules={[{ required: true, message: m.order_product_invalid() }]}
+                rules={[
+                  {
+                    required: true,
+                    message: m.order_row_error({
+                      row: name + 1,
+                      message: m.order_product_invalid(),
+                    }),
+                  },
+                ]}
               >
                 <Select
                   aria-label={m.ops_product()}
@@ -59,7 +66,15 @@ function LineFields({ products }: { products: CatalogListResponse }) {
                 className="mb-2"
                 label={m.ops_quantity()}
                 rules={[
-                  { required: true, type: "integer", min: 1, message: m.order_quantity_invalid() },
+                  {
+                    required: true,
+                    type: "integer",
+                    min: 1,
+                    message: m.order_row_error({
+                      row: name + 1,
+                      message: m.order_quantity_invalid(),
+                    }),
+                  },
                 ]}
               >
                 <InputNumber
@@ -100,8 +115,8 @@ export function OrderForm({ order, close }: { order?: Order; close: () => void }
   const [form] = Form.useForm<Values>();
   const [errors, setErrors] = useState<string[]>([]);
   const fields = useRef<NonNullable<ReturnType<typeof orderField>>[]>([]).current;
-  const desired = order?.desiredDueAt ? dayjs(order.desiredDueAt) : null;
-  const confirmed = order?.confirmedDueAt ? dayjs(order.confirmedDueAt) : null;
+  const desired = formatOrderDue(order?.desiredDueAt);
+  const confirmed = formatOrderDue(order?.confirmedDueAt);
   const initialValues: Values = {
     name: order?.contact.name ?? "",
     phone: order?.contact.phone ?? "",
@@ -141,6 +156,8 @@ export function OrderForm({ order, close }: { order?: Order; close: () => void }
     form.setFields(fields.splice(0).map((field) => ({ name: field, errors: [] })));
     setErrors([]);
     const { name, phone, email, items } = values;
+    const desiredDate = parseOrderDue(values.desiredDueAt);
+    const confirmedDate = parseOrderDue(values.confirmedDueAt);
     const input = {
       contact: {
         name,
@@ -148,7 +165,10 @@ export function OrderForm({ order, close }: { order?: Order; close: () => void }
         ...(email?.trim() && { email: email.trim() }),
       },
       items: items.map(({ productId, quantity }) => ({ productId, quantity })),
-      desiredDueAt: values.desiredDueAt?.toJSON() ?? null,
+      desiredDueAt:
+        (values.desiredDueAt ?? "") === desired
+          ? (order?.desiredDueAt ?? null)
+          : (desiredDate?.toJSON() ?? null),
     };
     const parsed = createOrderRequestSchema.safeParse(input);
     const issues = parsed.success ? [] : orderIssues(parsed.error.issues);
@@ -158,10 +178,8 @@ export function OrderForm({ order, close }: { order?: Order; close: () => void }
       !orderPhoneSchema.safeParse(input.contact.phone).success
     )
       issues.push({ reason: "phone" });
-    if (values.desiredDueAt && !values.desiredDueAt.isValid())
-      issues.push({ reason: "desiredDueAt" });
-    if (values.confirmedDueAt && !values.confirmedDueAt.isValid())
-      issues.push({ reason: "confirmedDueAt" });
+    if (desiredDate?.isValid() === false) issues.push({ reason: "desiredDueAt" });
+    if (confirmedDate?.isValid() === false) issues.push({ reason: "confirmedDueAt" });
     if (issues.length) showIssues(issues);
     if (!parsed.success || issues.length) return;
 
@@ -176,7 +194,10 @@ export function OrderForm({ order, close }: { order?: Order; close: () => void }
         const current = order.items[index];
         return productId !== current?.productId || quantity !== current.quantity;
       });
-    const newConfirmed = values.confirmedDueAt?.toISOString() ?? null;
+    const newConfirmed =
+      (values.confirmedDueAt ?? "") === confirmed
+        ? order.confirmedDueAt
+        : (confirmedDate?.toISOString() ?? null);
     const body = {
       version: order.version,
       ...(itemsChanged && { items: data.items }),

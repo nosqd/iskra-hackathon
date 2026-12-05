@@ -1,4 +1,4 @@
-import { OrderDueField } from "../../features/orders/OrderDueField";
+import { OrderDueField, parseOrderDue } from "../../features/orders/OrderDueField";
 import {
   createOrderRequestSchema,
   idempotencyKeySchema,
@@ -11,7 +11,6 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Alert, Button, Form, Input, Spin, Typography } from "antd";
-import type { Dayjs } from "dayjs";
 import { useRef, useState } from "react";
 import { useCart } from "../../features/store/cart";
 import { CartItems } from "../../features/store/components/cart-items";
@@ -44,7 +43,7 @@ interface CheckoutValues {
   name: string;
   phone?: string;
   email?: string;
-  desiredDueAt?: Dayjs | null;
+  desiredDueAt?: string;
 }
 
 function CheckoutPage() {
@@ -108,18 +107,19 @@ function CheckoutPage() {
       ...(phone?.trim() && { phone: phone.trim() }),
       ...(email?.trim() && { email: email.trim() }),
     };
+    const desiredDate = parseOrderDue(desiredDueAt);
     const parsed = createOrderRequestSchema.safeParse({
       contact,
       items: selected.map((product) => ({ productId: product.id, quantity: items[product.id] })),
-      desiredDueAt: desiredDueAt?.toJSON() ?? null,
+      desiredDueAt: desiredDate?.toJSON() ?? null,
     });
     const issues = parsed.success ? [] : orderIssues(parsed.error.issues);
     if (contact.phone && !orderPhoneSchema.safeParse(contact.phone).success)
       issues.push({ reason: "phone" });
-    if (desiredDueAt && !desiredDueAt.isValid()) issues.push({ reason: "desiredDueAt" });
+    if (desiredDate?.isValid() === false) issues.push({ reason: "desiredDueAt" });
     if (issues.length) showIssues(issues);
     if (!parsed.success || issues.length) return;
-    if (desiredDueAt && desiredDueAt.valueOf() <= Date.now()) {
+    if (desiredDate && desiredDate.valueOf() <= Date.now()) {
       form.setFields([{ name: "desiredDueAt", errors: [m.order_date_future()] }]);
       form.scrollToField("desiredDueAt", { focus: true, block: "nearest" });
       return;
