@@ -8,7 +8,6 @@
   "type": "module",
   "scripts": {
     "account:upsert": "pnpm --filter @iskra/shared build && node --env-file-if-exists=../../.env --import tsx src/provision-account.ts",
-    "seed:demo": "pnpm --filter @iskra/shared build && node --env-file-if-exists=../../.env --import tsx src/seed.ts",
     "dev": "node --env-file-if-exists=../../.env --watch --import tsx src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
