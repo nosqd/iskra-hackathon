@@ -6,7 +6,7 @@ import {
 } from "@iskra/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { Alert, Button, Card, Form, Input, Tabs, Space, Typography } from "antd";
+import { Alert, Button, Card, Form, Input, Space, Typography } from "antd";
 import { useState } from "react";
 import { z } from "zod";
 import { authOptions, startGoogle, storeReturn } from "../../features/store/account/requests";
@@ -96,23 +96,33 @@ function LoginPage() {
     );
 
   return (
-    <Card title={m.customer_account_title()} className="store-auth-card mx-auto max-w-lg">
+    <Card
+      title={m.customer_account_title()}
+      className="store-auth-card mx-auto max-w-lg"
+      styles={{ body: { padding: 16 } }}
+    >
       <Space orientation="vertical" size="middle" className="w-full">
-        <Tabs
-          size="small"
-          activeKey={mode}
-          items={(Object.keys(actions) as Mode[]).map((value) => ({
-            key: value,
-            label: actions[value].label(),
-            disabled: local.isPending,
-          }))}
-          onChange={(value) => {
-            if (value === "login" || value === "register" || value === "recover") {
-              setMode(value);
-              setError(undefined);
-            }
-          }}
-        />
+        <fieldset
+          aria-label={m.customer_account_title()}
+          className="m-0 flex min-w-0 flex-wrap gap-1 border-0 p-0"
+        >
+          {(Object.keys(actions) as Mode[]).map((value) => (
+            <Button
+              key={value}
+              size="small"
+              color={mode === value ? "primary" : "default"}
+              variant={mode === value ? "outlined" : "text"}
+              aria-pressed={mode === value}
+              disabled={local.isPending}
+              onClick={() => {
+                setMode(value);
+                setError(undefined);
+              }}
+            >
+              {value === "login" ? m.customer_login_tab() : actions[value].label()}
+            </Button>
+          ))}
+        </fieldset>
         {oauthError && <Alert type="warning" title={m.customer_google_failed()} />}
         <Form
           key={mode}

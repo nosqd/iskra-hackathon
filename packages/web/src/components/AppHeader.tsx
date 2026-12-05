@@ -47,20 +47,23 @@ export function AppHeader() {
       }}
     >
       <div className="mx-auto box-border flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1">
           <Link
             to={home}
             preload={home === "/workspace" ? false : "intent"}
-            className="inline-flex min-h-11 items-center no-underline"
+            className="inline-flex min-h-11 min-w-0 items-center no-underline"
             style={{
-              color: token.colorText,
-              fontSize: 21,
-              fontWeight: 700,
-              letterSpacing: "-0.035em",
+              color: token.colorPrimary,
+              fontSize: 24,
+              fontWeight: 900,
+              letterSpacing: "-0.055em",
+              textTransform: "uppercase",
               lineHeight: 1,
             }}
           >
-            {installation?.name ?? m.app_title()}
+            <span className="truncate" title={installation?.name ?? m.app_title()}>
+              {installation?.name ?? m.app_title()}
+            </span>
           </Link>
           {hasWorkspace && (
             <Dropdown
@@ -105,7 +108,7 @@ export function AppHeader() {
             </Link>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {home === "/" && (
             <Link
               to="/cart"

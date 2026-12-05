@@ -53,6 +53,17 @@ function ProductPage() {
   return (
     <article className="flex flex-col gap-5">
       <Link to="/">{m.back_to_catalog()}</Link>
+      <div className="flex min-w-0 flex-col gap-2">
+        <Typography.Title className="store-page-title wrap-anywhere" style={{ margin: 0 }}>
+          {product.data.name}
+        </Typography.Title>
+        <Typography.Text type="secondary">
+          {[
+            product.data.type === "PRODUCT" ? m.catalog_product() : m.catalog_service(),
+            m.catalog_sku({ sku: product.data.sku }),
+          ].join(" · ")}
+        </Typography.Text>
+      </div>
       <div className="store-detail-grid">
         <div className="min-w-0">
           <ProductGallery
@@ -61,24 +72,7 @@ function ProductPage() {
           />
         </div>
         <div className="flex min-w-0 flex-col gap-3">
-          <Typography.Title className="store-page-title wrap-anywhere" style={{ margin: 0 }}>
-            {product.data.name}
-          </Typography.Title>
-          <Typography.Text type="secondary">
-            {[
-              product.data.type === "PRODUCT" ? m.catalog_product() : m.catalog_service(),
-              m.catalog_sku({ sku: product.data.sku }),
-            ].join(" · ")}
-          </Typography.Text>
-          {product.data.description && (
-            <Typography.Paragraph
-              className="whitespace-pre-line wrap-anywhere"
-              style={{ margin: 0 }}
-            >
-              {product.data.description}
-            </Typography.Paragraph>
-          )}
-          <Typography.Title level={2} style={{ margin: "12px 0 0" }}>
+          <Typography.Title level={2} style={{ margin: 0 }}>
             {formatPrice(product.data.priceMinor)}
           </Typography.Title>
           <div className="flex flex-wrap items-end gap-3 pt-2">
@@ -112,6 +106,14 @@ function ProductPage() {
             </Button>
           </div>
           <Link to="/cart">{m.cart_view()}</Link>
+          {product.data.description && (
+            <Typography.Paragraph
+              className="store-detail-description whitespace-pre-line wrap-anywhere"
+              style={{ margin: 0 }}
+            >
+              {product.data.description}
+            </Typography.Paragraph>
+          )}
         </div>
       </div>
     </article>

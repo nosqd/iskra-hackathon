@@ -321,5 +321,6 @@
   "store_contacts": "Контактные данные",
   "store_order_summary": "Ваш заказ",
   "store_cart_summary": "Сумма заказа",
-  "store_contact_hint": "Укажите телефон или электронную почту."
+  "store_contact_hint": "Укажите телефон или электронную почту.",
+  "customer_login_tab": "Вход"
 }

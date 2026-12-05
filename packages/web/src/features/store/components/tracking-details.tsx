@@ -43,7 +43,9 @@ export function TrackingDetails({
             ? "error"
             : order.status === "READY" || order.status === "COMPLETED"
               ? "success"
-              : "processing"
+              : order.status === "NEW"
+                ? "default"
+                : "processing"
         }
       >
         {statusLabel(order.status)}

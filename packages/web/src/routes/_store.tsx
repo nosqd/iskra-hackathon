@@ -56,6 +56,7 @@ function StoreLayout() {
         className="store-layout"
         style={
           {
+            colorScheme: mode,
             "--store-surface": token.colorBgContainer,
             "--store-border": token.colorBorderSecondary,
             "--store-muted": token.colorTextSecondary,

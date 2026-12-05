@@ -321,5 +321,6 @@
   "store_contacts": "Contact details",
   "store_order_summary": "Your order",
   "store_cart_summary": "Order total",
-  "store_contact_hint": "Enter a phone number or email address."
+  "store_contact_hint": "Enter a phone number or email address.",
+  "customer_login_tab": "Sign in"
 }
