@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router";
 import { Alert, Button, Popconfirm, Select, Table, Tag } from "antd";
 import { sessionOptions } from "../../../lib/session";
 import { m } from "../../../paraglide/messages.js";
-import { formatDate, productionStatusLabels } from "../labels";
+import { formatDate, productionStatusLabels, productionStatusColors } from "../labels";
 import {
   ordersOptions,
   internalCatalogOptions,
@@ -69,12 +69,20 @@ export function ProductionTable({
         rowKey="id"
         loading={production.isPending}
         dataSource={visible}
-        scroll={{ x: "max-content" }}
+        className="workspace-data-table"
+        scroll={{ x: 820 }}
+        tableLayout="fixed"
         columns={[
           {
             title: m.ops_number(),
+            width: 150,
             render: (_, task) => (
-              <Link to="/workspace/orders" search={{ order: task.orderId }}>
+              <Link
+                className="order-number-link"
+                to="/workspace/orders"
+                search={{ order: task.orderId }}
+                title={orderById.get(task.orderId)?.number ?? task.orderId}
+              >
                 {orderById.get(task.orderId)?.number ?? task.orderId}
               </Link>
             ),
@@ -88,16 +96,22 @@ export function ProductionTable({
               products.get(task.productId) ??
               task.productId,
           },
-          { title: m.ops_quantity(), dataIndex: "quantity" },
-          { title: m.ops_agreed_due(), render: (_, task) => formatDate(task.dueAt) },
+          { title: m.ops_quantity(), dataIndex: "quantity", width: 95 },
+          { title: m.ops_agreed_due(), width: 135, render: (_, task) => formatDate(task.dueAt) },
           {
             title: m.ops_status(),
-            render: (_, task) => <Tag>{productionStatusLabels[task.status]()}</Tag>,
+            width: 120,
+            render: (_, task) => (
+              <Tag color={productionStatusColors[task.status]}>
+                {productionStatusLabels[task.status]()}
+              </Tag>
+            ),
           },
           ...(canComplete
             ? [
                 {
                   title: m.ops_action(),
+                  width: 145,
                   render: (_: unknown, task: (typeof visible)[number]) =>
                     (task.status === "PENDING" || task.status === "IN_PROGRESS") && (
                       <Popconfirm
@@ -107,7 +121,11 @@ export function ProductionTable({
                           write.submit({ kind: "production", id: task.id, version: task.version })
                         }
                       >
-                        <Button type="primary" disabled={write.isPending}>
+                        <Button
+                          type="primary"
+                          disabled={write.isPending}
+                          className="h-auto whitespace-normal"
+                        >
                           {m.ops_finish_production()}
                         </Button>
                       </Popconfirm>

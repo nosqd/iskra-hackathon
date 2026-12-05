@@ -15,7 +15,7 @@ import { ApiError, request } from "../../lib/api";
 import { m } from "../../paraglide/messages.js";
 
 const actions = {
-  login: { schema: customerLoginSchema, label: m.customer_sign_in },
+  login: { schema: customerLoginSchema, label: m.account_sign_in },
   register: { schema: customerRegisterSchema, label: m.customer_register },
   recover: { schema: customerRecoverySchema, label: m.customer_recover },
 };
@@ -154,7 +154,16 @@ function LoginPage() {
             {m.customer_google_login()}
           </Button>
         )}
-        <Link to="/">{m.back_to_catalog()}</Link>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          <Link to="/">{m.back_to_catalog()}</Link>
+          <Link
+            to="/workspace/login"
+            preload={false}
+            state={(previous) => ({ ...previous, loginReturnTo: storeReturn(next) })}
+          >
+            {m.employee_sign_in_link()}
+          </Link>
+        </div>
       </Space>
     </Card>
   );

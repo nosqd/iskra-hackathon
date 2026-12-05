@@ -4,6 +4,7 @@ import {
   type EmployeeLoginRequest,
 } from "@iskra/shared";
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { ApiError, request } from "./api";
 
@@ -12,6 +13,8 @@ const credentialsSchema = employeeLoginResponseSchema
   .pick({ accessToken: true, expiresAt: true })
   .extend({ id: z.uuid() });
 type Credentials = z.infer<typeof credentialsSchema>;
+
+const sessionEvents = new EventTarget();
 
 let credentials: Credentials | undefined;
 try {
@@ -23,6 +26,15 @@ try {
 
 export function getCredentials() {
   return credentials;
+}
+
+function subscribe(listener: () => void) {
+  sessionEvents.addEventListener("change", listener);
+  return () => sessionEvents.removeEventListener("change", listener);
+}
+
+export function useEmployeeCredentials() {
+  return useSyncExternalStore(subscribe, getCredentials);
 }
 
 export function isExpired({ expiresAt }: Credentials) {
@@ -58,6 +70,7 @@ export async function signIn(body: EmployeeLoginRequest) {
     body,
   });
   credentials = { accessToken, expiresAt, id: crypto.randomUUID() };
+  sessionEvents.dispatchEvent(new Event("change"));
   try {
     sessionStorage.setItem(sessionKey, JSON.stringify(credentials));
   } catch {
@@ -68,6 +81,7 @@ export async function signIn(body: EmployeeLoginRequest) {
 export function clearSession(queryClient: QueryClient, current: Credentials) {
   if (credentials?.id !== current.id) return;
   credentials = undefined;
+  sessionEvents.dispatchEvent(new Event("change"));
   queryClient.removeQueries({ queryKey: sessionOptions(current).queryKey, exact: true });
   try {
     sessionStorage.removeItem(sessionKey);

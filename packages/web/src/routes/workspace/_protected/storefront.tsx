@@ -12,9 +12,12 @@ function Storefront() {
   const { modules } = Route.useRouteContext();
   const options = useQuery(authOptions);
   return (
-    <Card title={m.workspace_storefront()} extra={<Link to="/">{m.workspace_open_store()}</Link>}>
+    <Card
+      title={<h1 className="m-0">{m.workspace_storefront()}</h1>}
+      extra={<Link to="/">{m.workspace_open_store()}</Link>}
+    >
       {options.isPending && <Spin aria-label={m.workspace_session_loading()} />}
-      {options.isError && <Alert type="error" title={m.request_failed()} />}
+      {options.isError && <Alert type="error" showIcon title={m.request_failed()} />}
       {options.data && (
         <Descriptions
           column={1}

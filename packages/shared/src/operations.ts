@@ -99,3 +99,9 @@ export type InventoryListResponse = z.infer<typeof inventoryListResponseSchema>;
 export type ProductionStatus = z.infer<typeof productionStatusSchema>;
 export type ProductionTask = z.infer<typeof productionTaskSchema>;
 export type ProductionListResponse = z.infer<typeof productionListResponseSchema>;
+
+export const inventoryReceiptSchema = z.strictObject({
+  productId: objectIdSchema,
+  quantity: quantitySchema,
+});
+export type InventoryReceipt = z.infer<typeof inventoryReceiptSchema>;

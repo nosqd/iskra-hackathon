@@ -1,13 +1,18 @@
+import { OrderDueField } from "../../features/orders/OrderDueField";
 import {
   createOrderRequestSchema,
   idempotencyKeySchema,
+  orderIssues,
+  orderPhoneSchema,
+  type OrderIssue,
   type CreateOrderRequest,
   type CreateOrderResponse,
 } from "@iskra/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Alert, Button, Input, Spin, Typography } from "antd";
-import { useRef, useState, type FormEvent } from "react";
+import { Alert, Button, Form, Input, Spin, Typography } from "antd";
+import type { Dayjs } from "dayjs";
+import { useRef, useState } from "react";
 import { useCart } from "../../features/store/cart";
 import { CartItems } from "../../features/store/components/cart-items";
 import { OrderSuccess } from "../../features/store/components/order-success";
@@ -15,6 +20,12 @@ import { TelegramSessionStatus } from "../../features/store/components/telegram-
 import { useStoreSession } from "../../features/store/telegram-session";
 import { catalogOptions } from "../../features/store/queries/catalog";
 import { createOrder, customerOrdersKey } from "../../features/store/queries/order";
+import {
+  describeOrderIssue,
+  orderErrorIssues,
+  orderFailure,
+  orderField,
+} from "../../features/orders/validation";
 import { m } from "../../paraglide/messages.js";
 
 export const Route = createFileRoute("/_store/checkout")({
@@ -29,6 +40,13 @@ async function payloadDigest(payload: string) {
   return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+interface CheckoutValues {
+  name: string;
+  phone?: string;
+  email?: string;
+  desiredDueAt?: Dayjs | null;
+}
+
 function CheckoutPage() {
   const session = useStoreSession();
   const credentials =
@@ -38,23 +56,38 @@ function CheckoutPage() {
   const clearCart = useCart((state) => state.clear);
   const catalog = useQuery(catalogOptions);
   const queryClient = useQueryClient();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
-  const [dueAt, setDueAt] = useState("");
-  const [validationError, setValidationError] = useState(false);
+  const [form] = Form.useForm<CheckoutValues>();
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
+  const summary = useRef<HTMLDivElement>(null);
   const [result, setResult] = useState<CreateOrderResponse>();
   const attempt = useRef<{ digest: string; key: string } | undefined>(undefined);
   const submitting = useRef(false);
   const mutation = useMutation({
+    meta: { inlineError: true },
     mutationFn: ({ input, key }: { input: CreateOrderRequest; key: string }) =>
       createOrder(input, key, credentials?.accessToken),
   });
   const count = Object.keys(items).length;
   const selected = catalog.data?.filter((product) => items[product.id]) ?? [];
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function showIssues(issues: OrderIssue[]) {
+    const fieldErrors = issues.flatMap((issue) => {
+      const field = orderField(issue);
+      return typeof field === "string" && field !== "confirmedDueAt"
+        ? [{ name: field, errors: [describeOrderIssue(issue)] }]
+        : [];
+    });
+    const alerts = issues
+      .filter((issue) => typeof orderField(issue) !== "string")
+      .map(describeOrderIssue);
+    setValidationErrors(alerts);
+    form.setFields(fieldErrors);
+    const first = fieldErrors[0];
+    if (first) form.scrollToField(first.name, { focus: true, block: "nearest" });
+    else if (alerts.length) requestAnimationFrame(() => summary.current?.focus());
+  }
+
+  async function submit({ name, phone, email, desiredDueAt }: CheckoutValues) {
     if (
       !canSubmit ||
       submitting.current ||
@@ -63,24 +96,34 @@ function CheckoutPage() {
       selected.length !== count
     )
       return;
-    const desiredDate = dueAt ? new Date(dueAt) : null;
-    if (
-      desiredDate &&
-      (!Number.isFinite(desiredDate.getTime()) || desiredDate.getTime() <= Date.now())
-    ) {
-      setValidationError(true);
-      return;
-    }
+    form.setFields(
+      (["name", "phone", "email", "desiredDueAt"] as const).map((field) => ({
+        name: field,
+        errors: [],
+      })),
+    );
+    setValidationErrors([]);
+    const contact = {
+      name,
+      ...(phone?.trim() && { phone: phone.trim() }),
+      ...(email?.trim() && { email: email.trim() }),
+    };
     const parsed = createOrderRequestSchema.safeParse({
-      contact: { name, ...(phone.trim() && { phone }), ...(email.trim() && { email }) },
+      contact,
       items: selected.map((product) => ({ productId: product.id, quantity: items[product.id] })),
-      desiredDueAt: desiredDate?.toISOString() ?? null,
+      desiredDueAt: desiredDueAt?.toJSON() ?? null,
     });
-    if (!parsed.success) {
-      setValidationError(true);
+    const issues = parsed.success ? [] : orderIssues(parsed.error.issues);
+    if (contact.phone && !orderPhoneSchema.safeParse(contact.phone).success)
+      issues.push({ reason: "phone" });
+    if (desiredDueAt && !desiredDueAt.isValid()) issues.push({ reason: "desiredDueAt" });
+    if (issues.length) showIssues(issues);
+    if (!parsed.success || issues.length) return;
+    if (desiredDueAt && desiredDueAt.valueOf() <= Date.now()) {
+      form.setFields([{ name: "desiredDueAt", errors: [m.order_date_future()] }]);
+      form.scrollToField("desiredDueAt", { focus: true, block: "nearest" });
       return;
     }
-    setValidationError(false);
     submitting.current = true;
     try {
       const digest = await payloadDigest(
@@ -107,7 +150,11 @@ function CheckoutPage() {
         queryClient.invalidateQueries({ queryKey: ["catalog"] }),
         queryClient.invalidateQueries({ queryKey: customerOrdersKey }),
       ]);
-    } catch {
+    } catch (error) {
+      const serverIssues = orderErrorIssues(error);
+      if (serverIssues) showIssues(serverIssues);
+      else setValidationErrors([orderFailure(error)]);
+    } finally {
       submitting.current = false;
     }
   }
@@ -136,57 +183,35 @@ function CheckoutPage() {
         <>
           <CartItems products={selected} editable={false} />
           <Typography.Paragraph type="secondary">{m.checkout_price_note()}</Typography.Paragraph>
-          <form
-            onSubmit={(event) => void submit(event)}
-            className="flex max-w-lg flex-col gap-4"
+          <Form<CheckoutValues>
+            form={form}
+            layout="vertical"
+            scrollToFirstError={{ focus: true }}
+            onFinish={(values) => void submit(values)}
+            className="max-w-lg"
             noValidate
           >
-            <label className="flex flex-col gap-2">
-              <span>{m.checkout_name()}</span>
-              <Input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                autoComplete="name"
-                maxLength={200}
-                required
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span>{m.checkout_phone()}</span>
-              <Input
-                type="tel"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                autoComplete="tel"
-                maxLength={40}
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span>{m.checkout_email()}</span>
-              <Input
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="email"
-                maxLength={254}
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span>{m.checkout_due_at()}</span>
-              <Input
-                type="datetime-local"
-                value={dueAt}
-                onChange={(event) => setDueAt(event.target.value)}
-              />
-            </label>
+            <Form.Item
+              name="name"
+              label={m.checkout_name()}
+              rules={[{ required: true, whitespace: true, message: m.order_name_invalid() }]}
+            >
+              <Input autoComplete="name" maxLength={200} />
+            </Form.Item>
+            <Form.Item name="phone" label={m.checkout_phone()} extra={m.order_contact_hint()}>
+              <Input type="tel" autoComplete="tel" maxLength={40} />
+            </Form.Item>
+            <Form.Item name="email" label={m.checkout_email()}>
+              <Input type="email" autoComplete="email" maxLength={254} />
+            </Form.Item>
+            <OrderDueField name="desiredDueAt" label={m.checkout_due_at()} />
             <TelegramSessionStatus />
-            {validationError && <Alert type="error" title={m.checkout_invalid()} />}
-            {mutation.isError && (
-              <Alert
-                type="error"
-                title={m.checkout_failed()}
-                description={m.checkout_retry_note()}
-              />
+            {validationErrors.length > 0 && (
+              <div ref={summary} tabIndex={-1} className="mb-4 flex flex-col gap-2">
+                {validationErrors.map((error) => (
+                  <Alert key={error} type="error" showIcon title={error} />
+                ))}
+              </div>
             )}
             <Button
               type="primary"
@@ -196,7 +221,7 @@ function CheckoutPage() {
             >
               {m.checkout_submit()}
             </Button>
-          </form>
+          </Form>
         </>
       )}
       <Link to="/cart">{m.cart_view()}</Link>

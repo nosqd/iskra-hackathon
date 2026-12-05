@@ -38,8 +38,12 @@ function subscribe(listener: () => void) {
   return () => events.removeEventListener("change", listener);
 }
 
+export function useAccountSession() {
+  return useSyncExternalStore(subscribe, accountSession);
+}
+
 export function CustomerAccountProvider({ children }: { children: ReactNode }) {
-  const credentials = useSyncExternalStore(subscribe, accountSession);
+  const credentials = useAccountSession();
   useEffect(() => {
     if (!credentials) return;
     const id = window.setTimeout(

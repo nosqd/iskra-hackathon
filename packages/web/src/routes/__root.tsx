@@ -1,6 +1,7 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Link, Outlet } from "@tanstack/react-router";
 import { Card, theme } from "antd";
+import type { CSSProperties } from "react";
 import { AppHeader } from "../components/AppHeader";
 import { AppFooter } from "../components/AppFooter";
 import { installationOptions } from "../lib/installation";
@@ -18,11 +19,16 @@ function RootLayout() {
   return (
     <div
       className="app-layout flex flex-col"
-      style={{
-        background: token.colorBgLayout,
-        color: token.colorText,
-        fontFamily: token.fontFamily,
-      }}
+      style={
+        {
+          "--app-link": token.colorLink,
+          "--app-muted": token.colorTextSecondary,
+          "--app-rule": token.colorBorderSecondary,
+          background: token.colorBgLayout,
+          color: token.colorText,
+          fontFamily: token.fontFamily,
+        } as CSSProperties
+      }
     >
       <HeadContent />
       <AppHeader />

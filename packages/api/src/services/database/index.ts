@@ -10,6 +10,7 @@ import { EmployeeAuditModel } from "../../models/employee-audit.js";
 import { InventoryAllocationModel } from "../../models/inventory-allocation.js";
 import { ReadyIntentModel } from "../../models/ready-intent.js";
 import { InventoryItemModel } from "../../models/inventory-item.js";
+import { InventoryReceiptModel } from "../../models/inventory-receipt.js";
 import { OrderModel } from "../../models/order.js";
 import { OrderOperationModel } from "../../models/order-operation.js";
 import { OrderEventModel } from "../../models/order-event.js";
@@ -31,6 +32,7 @@ export async function connectDatabase() {
     CustomerAccountModel.createIndexes(),
     GoogleFlowModel.createIndexes(),
     InventoryItemModel.createIndexes(),
+    InventoryReceiptModel.createIndexes(),
     InventoryAllocationModel.createIndexes(),
     ReadyIntentModel.createIndexes(),
     OrderModel.createIndexes(),

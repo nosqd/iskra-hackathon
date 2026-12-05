@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { apiErrorSchema } from "@iskra/shared";
+import { apiErrorSchema, orderIssuesSchema } from "@iskra/shared";
 import { Errors } from "moleculer";
 import { env } from "../../env.js";
 
@@ -30,6 +30,8 @@ const businessMessages = new Map([
   ["IMAGE_UPLOAD_MISSING", "Image upload missing"],
   ["INVALID_IMAGE_UPLOAD", "Invalid image upload ticket"],
   ["IMAGE_LIMIT", "Product image limit reached"],
+  ["PHYSICAL_STOCK_REQUIRED", "Only physical products can be received"],
+  ["STOCK_QUANTITY_LIMIT", "Stock quantity is too large"],
   ["DUE_DATE_REQUIRED", "Agree a due date before confirming a shortage"],
   ["PRODUCTION_RUNNING", "Production is in progress"],
   ["VERSION_CONFLICT", "The resource version has changed"],
@@ -65,11 +67,21 @@ export function sendError(req: IncomingMessage, res: ServerResponse, error: unkn
     (status === 409 || status === 422) && error instanceof Errors.MoleculerError
       ? businessMessages.get(error.type)
       : undefined;
+  const details =
+    status === 422 && error instanceof Errors.MoleculerError && error.type === "VALIDATION_ERROR"
+      ? orderIssuesSchema.safeParse(error.data).data
+      : undefined;
   const payload = {
     error:
       businessMessage && error instanceof Errors.MoleculerError
         ? { code: error.type, message: businessMessage }
-        : (publicErrors[status] ?? { code: "INTERNAL_ERROR", message: "Unexpected server error" }),
+        : {
+            ...(publicErrors[status] ?? {
+              code: "INTERNAL_ERROR",
+              message: "Unexpected server error",
+            }),
+            ...(details && { details }),
+          },
   };
   const origin = req.headers.origin;
   if (

@@ -2,9 +2,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { Alert, Button, Card, Descriptions, Space, Spin } from "antd";
 import { z } from "zod";
-import { accountOptions, authOptions, startGoogle } from "../../features/store/account/requests";
-import { accountSession, setAccountSession } from "../../features/store/account/session";
-import { customerOrdersKey } from "../../features/store/queries/order";
+import {
+  accountOptions,
+  authOptions,
+  clearCustomerAccount,
+  startGoogle,
+} from "../../features/store/account/requests";
+import { accountSession } from "../../features/store/account/session";
 import { ApiError } from "../../lib/api";
 import { m } from "../../paraglide/messages.js";
 
@@ -27,9 +31,7 @@ function AccountPage() {
   const queryClient = useQueryClient();
   const google = useMutation({ mutationFn: () => startGoogle("/account", true) });
   function signOut() {
-    setAccountSession();
-    queryClient.removeQueries({ queryKey: ["customer-account"] });
-    queryClient.removeQueries({ queryKey: customerOrdersKey });
+    clearCustomerAccount(queryClient);
     void navigate({ to: "/", replace: true });
   }
   if (account.isPending) return <Spin description={m.workspace_session_loading()} />;

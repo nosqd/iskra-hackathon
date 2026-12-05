@@ -24,9 +24,9 @@ function Integrations() {
     refetchInterval: 15000,
   });
   return (
-    <Card title={m.workspace_integrations()}>
+    <Card title={<h1 className="m-0">{m.workspace_integrations()}</h1>}>
       {query.isPending && <Spin aria-label={m.workspace_session_loading()} />}
-      {query.isError && <Alert type="error" title={m.request_failed()} />}
+      {query.isError && <Alert type="error" showIcon title={m.request_failed()} />}
       {query.data && (
         <Descriptions
           column={1}
