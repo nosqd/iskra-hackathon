@@ -31,7 +31,7 @@ export function TrackingDetails({
         level={titleLevel}
         style={{
           margin: 0,
-          fontSize: titleLevel === 1 ? token.fontSizeHeading2 : token.fontSizeHeading4,
+          fontSize: token.fontSizeHeading4,
         }}
       >
         {m.order_number({ number: order.number })}
