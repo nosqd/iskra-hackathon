@@ -1,5 +1,7 @@
 {
   "app_title": "Iskra",
+  "workspace_demo_title": "Демо-доступ",
+  "workspace_demo_credentials": "Войдите с логином demo и паролем password1234567. Доступ только для просмотра.",
   "section_store": "Магазин",
   "section_status": "Статус",
   "section_workspace": "Кабинет",

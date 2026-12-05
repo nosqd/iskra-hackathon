@@ -91,6 +91,13 @@ function LoginPage() {
             </Button>
           </div>
         </Form>
+        <Alert
+          className="mt-5"
+          type="info"
+          title={m.workspace_demo_title()}
+          description={m.workspace_demo_credentials()}
+          showIcon
+        />
       </div>
     </main>
   );

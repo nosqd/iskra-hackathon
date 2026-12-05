@@ -1,5 +1,7 @@
 {
   "app_title": "Iskra",
+  "workspace_demo_title": "Demo access",
+  "workspace_demo_credentials": "Sign in with username demo and password password1234567. Read-only access.",
   "section_store": "Store",
   "section_status": "Status",
   "section_workspace": "Workspace",
