@@ -49,23 +49,14 @@
   min-height: var(--tg-viewport-stable-height, 100dvh);
 }
 
-.app-footer {
-  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
-    env(safe-area-inset-left, 0px);
+.app-content {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.telegram-mini-app .app-footer {
-  padding-right: calc(
-    max(env(safe-area-inset-right, 0px), var(--tg-safe-area-inset-right, 0px)) +
-      var(--tg-content-safe-area-inset-right, 0px)
-  );
+.telegram-mini-app .app-content {
   padding-bottom: calc(
     max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) +
       var(--tg-content-safe-area-inset-bottom, 0px)
-  );
-  padding-left: calc(
-    max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) +
-      var(--tg-content-safe-area-inset-left, 0px)
   );
 }
 
@@ -247,13 +238,33 @@
   border-color: var(--app-accent);
   color: var(--app-accent);
 }
+.app-health-link {
+  display: inline-flex;
+  min-width: 40px;
+  min-height: 40px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 10px;
+  color: var(--app-muted);
+  border: 1px solid var(--app-rule);
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.app-health-link:hover {
+  color: var(--app-text);
+  border-color: var(--app-border);
+}
 .app-cart-count {
   font-size: 12px;
   font-weight: 650;
   color: var(--app-accent);
   font-variant-numeric: tabular-nums;
 }
-.app-header .app-account-action {
+.app-header :is(.app-account-action, .app-theme-action) {
   width: 40px;
   height: 40px;
   font-size: 18px;

@@ -78,11 +78,6 @@ export function designTheme(dark: boolean): ThemeConfig {
         fontSize: 14,
       },
       Tag: { defaultBg: dark ? "#303631" : "#eef1ed", defaultColor: text },
-      Segmented: {
-        itemSelectedColor: text,
-        itemSelectedBg: surface,
-        trackBg: dark ? "#2b302c" : "#e9ece8",
-      },
     },
   };
 }

@@ -5,7 +5,6 @@ import { useContext, type CSSProperties } from "react";
 import { primaryActionText } from "../lib/design-theme";
 import { ThemeModeContext } from "../lib/ui-state";
 import { AppHeader } from "../components/AppHeader";
-import { AppFooter } from "../components/AppFooter";
 import { installationOptions } from "../lib/installation";
 import { m } from "../paraglide/messages.js";
 
@@ -42,10 +41,9 @@ function RootLayout() {
     >
       <HeadContent />
       <AppHeader />
-      <div className="flex flex-1 flex-col">
+      <div className="app-content flex flex-1 flex-col">
         <Outlet />
       </div>
-      <AppFooter />
     </div>
   );
 }

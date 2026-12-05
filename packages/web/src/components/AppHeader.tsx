@@ -1,8 +1,8 @@
-import { ShoppingCartOutlined, UserOutlined } from "@ant-design/icons";
+import { MoonOutlined, ShoppingCartOutlined, SunOutlined, UserOutlined } from "@ant-design/icons";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState, type HistoryState } from "@tanstack/react-router";
 import { Button, Dropdown, theme } from "antd";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import { clearCustomerAccount } from "../features/store/account/requests";
 import { useAccountSession } from "../features/store/account/session";
 import { useCart } from "../features/store/cart";
@@ -15,7 +15,9 @@ import {
 } from "../features/workspace/sections";
 import { installationOptions } from "../lib/installation";
 import { isExpired, sessionOptions, useEmployeeCredentials } from "../lib/session";
+import { ThemeModeContext, useUiState } from "../lib/ui-state";
 import { m } from "../paraglide/messages.js";
+import { HealthStatusLink } from "./HealthStatusLink";
 
 export function AppHeader() {
   const { token } = theme.useToken();
@@ -57,6 +59,8 @@ export function AppHeader() {
             {installation?.name ?? m.app_title()}
           </Link>
           <div className="flex shrink-0 items-center gap-1">
+            <HealthStatusLink />
+            <ThemeToggle />
             {cartVisible && (
               <Link
                 to="/cart"
@@ -114,6 +118,24 @@ export function AppHeader() {
         )}
       </div>
     </header>
+  );
+}
+
+function ThemeToggle() {
+  const mode = useContext(ThemeModeContext);
+  const setThemeMode = useUiState((state) => state.setThemeMode);
+  const dark = mode === "dark";
+  const label = dark ? m.theme_switch_to_light() : m.theme_switch_to_dark();
+  return (
+    <Button
+      className="app-theme-action"
+      type="default"
+      size="large"
+      icon={dark ? <SunOutlined /> : <MoonOutlined />}
+      aria-label={label}
+      title={label}
+      onClick={() => setThemeMode(dark ? "light" : "dark")}
+    />
   );
 }
 
