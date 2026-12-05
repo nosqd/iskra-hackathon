@@ -9,7 +9,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Alert, Button, Input, Spin, Typography } from "antd";
 import { useRef, useState, type FormEvent } from "react";
 import { useCart } from "../../features/store/cart";
-import { CartItems } from "../../features/store/components/cart-items";
+import { CartItems, CartSummary } from "../../features/store/components/cart-items";
 import { OrderSuccess } from "../../features/store/components/order-success";
 import { TelegramSessionStatus } from "../../features/store/components/telegram-session-status";
 import { useStoreSession } from "../../features/store/telegram-session";
@@ -115,8 +115,10 @@ function CheckoutPage() {
   if (result) return <OrderSuccess result={result} />;
 
   return (
-    <section className="flex max-w-3xl flex-col gap-5">
-      <Typography.Title style={{ margin: 0 }}>{m.checkout_title()}</Typography.Title>
+    <section className="flex flex-col gap-5">
+      <Typography.Title className="store-page-title" style={{ margin: 0 }}>
+        {m.checkout_title()}
+      </Typography.Title>
       {catalog.isPending && <Spin description={m.catalog_loading()} />}
       {catalog.isError && (
         <Alert
@@ -134,69 +136,83 @@ function CheckoutPage() {
       )}
       {catalog.isSuccess && count > 0 && count === selected.length && (
         <>
-          <CartItems products={selected} editable={false} />
-          <Typography.Paragraph type="secondary">{m.checkout_price_note()}</Typography.Paragraph>
-          <form
-            onSubmit={(event) => void submit(event)}
-            className="flex max-w-lg flex-col gap-4"
-            noValidate
-          >
-            <label className="flex flex-col gap-2">
-              <span>{m.checkout_name()}</span>
-              <Input
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                autoComplete="name"
-                maxLength={200}
-                required
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span>{m.checkout_phone()}</span>
-              <Input
-                type="tel"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                autoComplete="tel"
-                maxLength={40}
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span>{m.checkout_email()}</span>
-              <Input
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="email"
-                maxLength={254}
-              />
-            </label>
-            <label className="flex flex-col gap-2">
-              <span>{m.checkout_due_at()}</span>
-              <Input
-                type="datetime-local"
-                value={dueAt}
-                onChange={(event) => setDueAt(event.target.value)}
-              />
-            </label>
-            <TelegramSessionStatus />
-            {validationError && <Alert type="error" title={m.checkout_invalid()} />}
-            {mutation.isError && (
-              <Alert
-                type="error"
-                title={m.checkout_failed()}
-                description={m.checkout_retry_note()}
-              />
-            )}
-            <Button
-              type="primary"
-              htmlType="submit"
-              loading={mutation.isPending}
-              disabled={!canSubmit || mutation.isPending}
+          <div className="store-checkout-grid">
+            <aside className="store-panel min-w-0">
+              <Typography.Title level={4} style={{ margin: 0 }}>
+                {m.store_order_summary()}
+              </Typography.Title>
+              <CartItems products={selected} editable={false} />
+              <CartSummary products={selected}>
+                <Typography.Text type="secondary">{m.checkout_price_note()}</Typography.Text>
+              </CartSummary>
+            </aside>
+            <form
+              onSubmit={(event) => void submit(event)}
+              className="flex min-w-0 flex-col gap-4"
+              noValidate
             >
-              {m.checkout_submit()}
-            </Button>
-          </form>
+              <Typography.Title level={4} style={{ margin: 0 }}>
+                {m.store_contacts()}
+              </Typography.Title>
+              <label className="flex flex-col gap-2">
+                <span>{m.checkout_name()}</span>
+                <Input
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  autoComplete="name"
+                  maxLength={200}
+                  required
+                />
+              </label>
+              <Typography.Text type="secondary">{m.store_contact_hint()}</Typography.Text>
+              <label className="flex flex-col gap-2">
+                <span>{m.checkout_phone()}</span>
+                <Input
+                  type="tel"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  autoComplete="tel"
+                  maxLength={40}
+                />
+              </label>
+              <label className="flex flex-col gap-2">
+                <span>{m.checkout_email()}</span>
+                <Input
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  autoComplete="email"
+                  maxLength={254}
+                />
+              </label>
+              <label className="flex flex-col gap-2">
+                <span>{m.checkout_due_at()}</span>
+                <Input
+                  type="datetime-local"
+                  value={dueAt}
+                  onChange={(event) => setDueAt(event.target.value)}
+                />
+              </label>
+              <TelegramSessionStatus />
+              {validationError && <Alert type="error" title={m.checkout_invalid()} />}
+              {mutation.isError && (
+                <Alert
+                  type="error"
+                  title={m.checkout_failed()}
+                  description={m.checkout_retry_note()}
+                />
+              )}
+              <Button
+                type="primary"
+                size="large"
+                htmlType="submit"
+                loading={mutation.isPending}
+                disabled={!canSubmit || mutation.isPending}
+              >
+                {m.checkout_submit()}
+              </Button>
+            </form>
+          </div>
         </>
       )}
       <Link to="/cart">{m.cart_view()}</Link>

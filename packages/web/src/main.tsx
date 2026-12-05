@@ -1,10 +1,11 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
-import { App, ConfigProvider, theme } from "antd";
+import { App, ConfigProvider } from "antd";
 import ruRU from "antd/locale/ru_RU";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useTelegramColorScheme } from "./features/store/telegram";
+import { designTheme } from "./lib/design-theme";
 import { ApiError } from "./lib/api";
 import { ThemeModeContext, useUiState } from "./lib/ui-state";
 import { m } from "./paraglide/messages.js";
@@ -76,11 +77,7 @@ function Providers() {
   const telegramTheme = useTelegramColorScheme();
   const themeMode = browserTheme ?? telegramTheme ?? "light";
   return (
-    <ConfigProvider
-      componentSize="small"
-      locale={ruRU}
-      theme={{ algorithm: themeMode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm }}
-    >
+    <ConfigProvider componentSize="small" locale={ruRU} theme={designTheme(themeMode === "dark")}>
       <App component={false}>
         <ThemeModeContext.Provider value={themeMode}>
           <Dashboard />

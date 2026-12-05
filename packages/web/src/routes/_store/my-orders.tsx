@@ -18,8 +18,10 @@ export const Route = createFileRoute("/_store/my-orders")({
 function MyOrders() {
   const session = useStoreSession();
   return (
-    <section className="flex max-w-2xl flex-col gap-5">
-      <Typography.Title style={{ margin: 0 }}>{m.customer_orders_title()}</Typography.Title>
+    <section className="mx-auto flex max-w-4xl flex-col gap-5">
+      <Typography.Title className="store-page-title" style={{ margin: 0 }}>
+        {m.customer_orders_title()}
+      </Typography.Title>
       <TelegramSessionStatus />
       {session.kind === "guest" && (
         <Link to="/account/login" search={{ next: "/my-orders" }}>
@@ -52,7 +54,7 @@ function CustomerOrders({ credentials }: { credentials: CustomerAuthResponse }) 
   }
   if (!orders.data.length) return <Empty description={m.customer_orders_empty()} />;
   return orders.data.map((order) => (
-    <Card key={order.number} size="small" styles={{ body: { display: "grid", gap: 12 } }}>
+    <Card key={order.number} styles={{ body: { display: "grid", gap: 16 } }}>
       <TrackingDetails order={order} titleLevel={2} />
     </Card>
   ));

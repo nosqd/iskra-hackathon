@@ -69,7 +69,7 @@
   "checkout_open": "Checkout",
   "checkout_title": "Checkout",
   "checkout_cart_invalid": "Review your cart before checkout.",
-  "checkout_price_note": "This total is an estimate. The server confirms the final price when you place the order.",
+  "checkout_price_note": "The final total will be confirmed when you place the order.",
   "checkout_name": "Your name",
   "checkout_phone": "Phone",
   "checkout_email": "Email",
@@ -315,5 +315,11 @@
   "setup_production": "Production",
   "setup_control": "Oversight",
   "setup_telegram": "Telegram Mini App",
-  "setup_telegram_notifications": "Telegram notifications"
+  "setup_telegram_notifications": "Telegram notifications",
+  "store_added": "Added to cart",
+  "store_result_count": "Results: {count}",
+  "store_contacts": "Contact details",
+  "store_order_summary": "Your order",
+  "store_cart_summary": "Order total",
+  "store_contact_hint": "Enter a phone number or email address."
 }

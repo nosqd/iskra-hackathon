@@ -50,8 +50,8 @@ function AccountPage() {
     );
 
   return (
-    <Card title={m.customer_account_title()} className="mx-auto max-w-xl">
-      <Space orientation="vertical" className="w-full">
+    <Card title={m.customer_account_title()} className="store-auth-card mx-auto max-w-xl">
+      <Space orientation="vertical" size="middle" className="w-full">
         {oauthError && <Alert type="warning" title={m.customer_google_failed()} />}
         <Descriptions
           column={1}

@@ -1,7 +1,7 @@
 import { trackingTokenSchema } from "@iskra/shared";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Alert, Button, Spin } from "antd";
+import { Alert, Button, Card, Spin } from "antd";
 import { TrackingDetails } from "../features/store/components/tracking-details";
 import { trackingOptions } from "../features/store/queries/order";
 import { installationOptions } from "../lib/installation";
@@ -11,7 +11,7 @@ import { m } from "../paraglide/messages.js";
 export const Route = createFileRoute("/tracking/$token")({
   head: () => ({ meta: [{ title: m.tracking_page_title() }] }),
   component: () => (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="store-tracking mx-auto box-border w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <TrackingPage />
     </main>
   ),
@@ -48,9 +48,9 @@ function TrackingPage() {
   }
 
   return (
-    <section className="flex max-w-2xl flex-col gap-5">
+    <Card className="mx-auto max-w-2xl" styles={{ body: { display: "grid", gap: 20 } }}>
       <TrackingDetails order={tracking.data} />
       {back}
-    </section>
+    </Card>
   );
 }

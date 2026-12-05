@@ -69,7 +69,7 @@
   "checkout_open": "Оформить заказ",
   "checkout_title": "Оформление заказа",
   "checkout_cart_invalid": "Проверьте корзину перед оформлением.",
-  "checkout_price_note": "Сумма предварительная. Итоговую цену подтвердит сервер при оформлении.",
+  "checkout_price_note": "Итоговая сумма будет подтверждена при оформлении заказа.",
   "checkout_name": "Ваше имя",
   "checkout_phone": "Телефон",
   "checkout_email": "Электронная почта",
@@ -315,5 +315,11 @@
   "setup_production": "Производство",
   "setup_control": "Контроль",
   "setup_telegram": "Telegram Mini App",
-  "setup_telegram_notifications": "Уведомления Telegram"
+  "setup_telegram_notifications": "Уведомления Telegram",
+  "store_added": "Добавлено в корзину",
+  "store_result_count": "Найдено: {count}",
+  "store_contacts": "Контактные данные",
+  "store_order_summary": "Ваш заказ",
+  "store_cart_summary": "Сумма заказа",
+  "store_contact_hint": "Укажите телефон или электронную почту."
 }

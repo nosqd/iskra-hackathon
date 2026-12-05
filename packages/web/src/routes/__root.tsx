@@ -18,11 +18,14 @@ function RootLayout() {
   return (
     <div
       className="app-layout flex flex-col"
-      style={{
-        background: token.colorBgLayout,
-        color: token.colorText,
-        fontFamily: token.fontFamily,
-      }}
+      style={
+        {
+          background: token.colorBgLayout,
+          color: token.colorText,
+          fontFamily: token.fontFamily,
+          "--iskra-link": token.colorLink,
+        } as React.CSSProperties
+      }
     >
       <HeadContent />
       <AppHeader />

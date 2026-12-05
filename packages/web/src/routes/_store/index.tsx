@@ -1,6 +1,7 @@
-import { productTypeSchema, type ProductType } from "@iskra/shared";
+import { productTypeSchema } from "@iskra/shared";
 import { createFileRoute } from "@tanstack/react-router";
-import { Button, Input, Select, Typography } from "antd";
+import { SearchOutlined } from "@ant-design/icons";
+import { Button, Input, Radio, Typography } from "antd";
 import { z } from "zod";
 import { CatalogGrid } from "../../features/store/components/catalog-grid";
 import { catalogOptions } from "../../features/store/queries/catalog";
@@ -23,18 +24,20 @@ export const Route = createFileRoute("/_store/")({
 function CatalogPage() {
   const { q, type } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const reset = () => void navigate({ search: {}, resetScroll: false });
 
   return (
-    <section aria-labelledby="catalog-title" className="flex flex-col gap-5">
-      <Typography.Title id="catalog-title" style={{ margin: 0 }}>
+    <section aria-labelledby="catalog-title" className="flex flex-col gap-4">
+      <Typography.Title id="catalog-title" className="store-page-title" style={{ margin: 0 }}>
         {m.catalog_title()}
       </Typography.Title>
-      <div className="flex flex-wrap gap-3">
+      <div className="store-toolbar">
         <Input
           aria-label={m.catalog_search()}
           placeholder={m.catalog_search()}
-          className="w-full sm:w-64"
-          size="medium"
+          prefix={<SearchOutlined />}
+          allowClear
+          className="min-w-0 sm:max-w-sm"
           value={q ?? ""}
           onChange={({ target: { value } }) =>
             void navigate({
@@ -44,14 +47,17 @@ function CatalogPage() {
             })
           }
         />
-        <Select<ProductType | "">
+        <Radio.Group
           aria-label={m.catalog_type_filter()}
-          className="w-40"
-          size="medium"
+          optionType="button"
+          className="store-type-filter"
           value={type ?? ""}
-          onChange={(value) =>
+          onChange={({ target: { value } }) =>
             void navigate({
-              search: (previous) => ({ ...previous, type: value || undefined }),
+              search: (previous) => ({
+                ...previous,
+                type: productTypeSchema.safeParse(value).data,
+              }),
               resetScroll: false,
             })
           }
@@ -61,15 +67,13 @@ function CatalogPage() {
             { label: m.catalog_service(), value: "SERVICE" },
           ]}
         />
-        <Button
-          disabled={!q && !type}
-          size="medium"
-          onClick={() => void navigate({ search: {}, resetScroll: false })}
-        >
-          {m.catalog_reset_filters()}
-        </Button>
+        {(q || type) && (
+          <Button type="link" onClick={reset}>
+            {m.catalog_reset_filters()}
+          </Button>
+        )}
       </div>
-      <CatalogGrid searchTerm={q} productType={type} />
+      <CatalogGrid searchTerm={q} productType={type} onReset={reset} />
     </section>
   );
 }

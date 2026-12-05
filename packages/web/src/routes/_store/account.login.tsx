@@ -6,7 +6,7 @@ import {
 } from "@iskra/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { Alert, Button, Card, Form, Input, Segmented, Space, Typography } from "antd";
+import { Alert, Button, Card, Form, Input, Tabs, Space, Typography } from "antd";
 import { useState } from "react";
 import { z } from "zod";
 import { authOptions, startGoogle, storeReturn } from "../../features/store/account/requests";
@@ -79,7 +79,7 @@ function LoginPage() {
 
   if (recovery)
     return (
-      <Card title={m.customer_recovery_code()} className="mx-auto max-w-lg">
+      <Card title={m.customer_recovery_code()} className="store-auth-card mx-auto max-w-lg">
         <Space orientation="vertical">
           <p>{m.customer_recovery_keep()}</p>
           <Typography.Text code copyable>
@@ -96,19 +96,22 @@ function LoginPage() {
     );
 
   return (
-    <Card title={m.customer_account_title()} className="mx-auto max-w-lg">
-      <Space orientation="vertical" className="w-full">
-        <Segmented
-          value={mode}
-          options={(Object.keys(actions) as Mode[]).map((value) => ({
-            value,
+    <Card title={m.customer_account_title()} className="store-auth-card mx-auto max-w-lg">
+      <Space orientation="vertical" size="middle" className="w-full">
+        <Tabs
+          size="small"
+          activeKey={mode}
+          items={(Object.keys(actions) as Mode[]).map((value) => ({
+            key: value,
             label: actions[value].label(),
+            disabled: local.isPending,
           }))}
           onChange={(value) => {
-            setMode(value);
-            setError(undefined);
+            if (value === "login" || value === "register" || value === "recover") {
+              setMode(value);
+              setError(undefined);
+            }
           }}
-          disabled={local.isPending}
         />
         {oauthError && <Alert type="warning" title={m.customer_google_failed()} />}
         <Form
@@ -145,12 +148,12 @@ function LoginPage() {
             />
           </Form.Item>
           {error && <Alert className="mb-3" type="error" title={error} />}
-          <Button type="primary" htmlType="submit" loading={local.isPending}>
+          <Button type="primary" block htmlType="submit" loading={local.isPending}>
             {actions[mode].label()}
           </Button>
         </Form>
         {options.data?.google && (
-          <Button loading={google.isPending} onClick={() => google.mutate()}>
+          <Button block loading={google.isPending} onClick={() => google.mutate()}>
             {m.customer_google_login()}
           </Button>
         )}

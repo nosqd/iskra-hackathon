@@ -1,3 +1,4 @@
+import { PictureOutlined } from "@ant-design/icons";
 import { theme } from "antd";
 import { useState } from "react";
 import { m } from "../../../paraglide/messages.js";
@@ -23,9 +24,10 @@ export function ProductPhoto({
     <div
       className="flex aspect-[4/3] items-center justify-center overflow-hidden"
       style={{
-        background: token.colorFillQuaternary,
+        background: token.colorFillTertiary,
         color: token.colorTextSecondary,
         borderRadius: token.borderRadius,
+        border: `1px solid ${token.colorBorderSecondary}`,
       }}
     >
       {showImage ? (
@@ -37,7 +39,10 @@ export function ProductPhoto({
           onError={() => setFailedSource(url)}
         />
       ) : (
-        <span className="text-center text-sm">{m.catalog_no_photo()}</span>
+        <span className="flex flex-col items-center gap-1 text-center text-xs">
+          <PictureOutlined style={{ fontSize: 20, color: token.colorTextTertiary }} />
+          {m.catalog_no_photo()}
+        </span>
       )}
     </div>
   );

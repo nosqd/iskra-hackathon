@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Alert, Button, Empty, Spin, Typography } from "antd";
 import { useCart } from "../../features/store/cart";
-import { CartItems } from "../../features/store/components/cart-items";
+import { CartItems, CartSummary } from "../../features/store/components/cart-items";
 import { catalogOptions } from "../../features/store/queries/catalog";
 import { m } from "../../paraglide/messages.js";
 
@@ -22,8 +22,10 @@ function CartPage() {
   );
 
   return (
-    <section className="flex max-w-3xl flex-col gap-5">
-      <Typography.Title style={{ margin: 0 }}>{m.cart_title()}</Typography.Title>
+    <section className="flex flex-col gap-4">
+      <Typography.Title className="store-page-title" style={{ margin: 0 }}>
+        {m.cart_title()}
+      </Typography.Title>
       {catalog.isPending && <Spin description={m.catalog_loading()} />}
       {catalog.isError && (
         <Alert
@@ -32,7 +34,11 @@ function CartPage() {
           action={<Button onClick={() => void catalog.refetch()}>{m.catalog_retry()}</Button>}
         />
       )}
-      {catalog.isSuccess && count === 0 && <Empty description={m.cart_empty()} />}
+      {catalog.isSuccess && count === 0 && (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={m.cart_empty()}>
+          <Link to="/">{m.back_to_catalog()}</Link>
+        </Empty>
+      )}
       {catalog.isSuccess && count > found.length && (
         <Alert
           type="warning"
@@ -44,13 +50,26 @@ function CartPage() {
           }
         />
       )}
-      {catalog.isSuccess && found.length > 0 && <CartItems products={found} />}
-      {catalog.isSuccess && count === found.length && count > 0 && (
-        <Link to="/checkout">
-          <Button type="primary">{m.checkout_open()}</Button>
-        </Link>
+      {catalog.isSuccess && found.length > 0 && (
+        <div className="store-checkout-grid">
+          <div className="min-w-0">
+            <CartItems products={found} />
+          </div>
+          <aside className="store-panel flex min-w-0 flex-col gap-3">
+            <Typography.Title level={4} style={{ margin: 0 }}>
+              {m.store_cart_summary()}
+            </Typography.Title>
+            <CartSummary products={found}>
+              {count === found.length && (
+                <Link className="store-primary-action" to="/checkout">
+                  {m.checkout_open()}
+                </Link>
+              )}
+              <Link to="/">{m.back_to_catalog()}</Link>
+            </CartSummary>
+          </aside>
+        </div>
       )}
-      <Link to="/">{m.back_to_catalog()}</Link>
     </section>
   );
 }

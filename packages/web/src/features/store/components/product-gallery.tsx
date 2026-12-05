@@ -8,7 +8,10 @@ import { ProductPhoto } from "./product-photo";
 export function ProductGallery({ product }: { product: PublicProduct }) {
   const carousel = useRef<CarouselRef>(null);
   const [index, setIndex] = useState(0);
-  const { id, name, imageIds } = product;
+  const { id, name, coverImageId } = product;
+  const imageIds = coverImageId
+    ? [coverImageId, ...product.imageIds.filter((imageId) => imageId !== coverImageId)]
+    : product.imageIds;
 
   if (imageIds.length < 2) {
     return <ProductPhoto productId={id} imageId={imageIds[0] ?? null} name={name} />;

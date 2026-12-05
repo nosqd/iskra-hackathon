@@ -1,7 +1,8 @@
-import { UserOutlined } from "@ant-design/icons";
+import { ShoppingCartOutlined, UserOutlined } from "@ant-design/icons";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Button, Dropdown, theme } from "antd";
+import { useCart } from "../features/store/cart";
 import { useState } from "react";
 import { installationOptions } from "../lib/installation";
 import { getCredentials, isExpired, sessionOptions } from "../lib/session";
@@ -17,6 +18,9 @@ const sections = {
 
 export function AppHeader() {
   const { token } = theme.useToken();
+  const cartCount = useCart((state) =>
+    Object.values(state.items).reduce((sum, quantity) => sum + quantity, 0),
+  );
   const location = useRouterState({ select: (state) => state.location });
   const { pathname, href } = location;
   const navigate = useNavigate();
@@ -42,7 +46,7 @@ export function AppHeader() {
         borderBottom: `1px solid ${token.colorBorderSecondary}`,
       }}
     >
-      <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto box-border flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <div className="flex items-center gap-1">
           <Link
             to={home}
@@ -50,8 +54,10 @@ export function AppHeader() {
             className="inline-flex min-h-11 items-center no-underline"
             style={{
               color: token.colorText,
-              fontSize: token.fontSizeLG,
-              fontWeight: token.fontWeightStrong,
+              fontSize: 21,
+              fontWeight: 700,
+              letterSpacing: "-0.035em",
+              lineHeight: 1,
             }}
           >
             {installation?.name ?? m.app_title()}
@@ -92,7 +98,7 @@ export function AppHeader() {
             <Link
               to={home}
               preload={home === "/workspace" ? false : "intent"}
-              className="inline-flex min-h-11 items-center no-underline"
+              className="inline-flex min-h-11 items-center gap-2 no-underline"
               style={{ color: token.colorTextSecondary, fontSize: token.fontSizeLG }}
             >
               {sections[home]()}
@@ -103,10 +109,12 @@ export function AppHeader() {
           {home === "/" && (
             <Link
               to="/cart"
-              className="inline-flex min-h-11 items-center"
-              style={{ color: token.colorLink }}
+              className="inline-flex min-h-9 items-center gap-2 rounded-md px-3 no-underline"
+              style={{ color: token.colorText, border: `1px solid ${token.colorBorder}` }}
             >
-              {m.cart_title()}
+              <ShoppingCartOutlined />
+              <span>{m.cart_title()}</span>
+              {cartCount > 0 && <strong style={{ color: token.colorPrimary }}>{cartCount}</strong>}
             </Link>
           )}
           <Dropdown
@@ -144,7 +152,8 @@ export function AppHeader() {
             }}
           >
             <Button
-              type="text"
+              type="default"
+              size="middle"
               aria-label={m.account_menu()}
               aria-haspopup="menu"
               aria-expanded={accountOpen}
