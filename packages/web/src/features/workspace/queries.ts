@@ -5,6 +5,8 @@ import {
   inventoryListResponseSchema,
   orderHistoryResponseSchema,
   orderListResponseSchema,
+  orderSearchPageSchema,
+  type OrderSearch,
   orderSchema,
   productionListResponseSchema,
   productionTaskSchema,
@@ -58,6 +60,24 @@ export const internalCatalogOptions = ({ id, accessToken }: Credentials) =>
 
 export const ordersOptions = (credentials: Credentials) =>
   readOptions(credentials, "orders", [], orderListResponseSchema);
+export function orderSearchOptions(credentials: Credentials, filters: OrderSearch) {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined) params.set(key, String(value));
+  }
+  return queryOptions({
+    queryKey: ["workspace", credentials.id, "orders", "search", filters],
+    queryFn: ({ signal }) =>
+      request({
+        method: "GET",
+        path: `/api/orders/search?${params}`,
+        schema: orderSearchPageSchema,
+        auth: credentials.accessToken,
+        signal,
+      }),
+  });
+}
+
 export const orderOptions = (credentials: Credentials, id: string) =>
   readOptions(credentials, "orders", [id], orderSchema);
 export const historyOptions = (credentials: Credentials, id: string) =>

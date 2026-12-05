@@ -1,12 +1,10 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { SessionError, SessionGuard, SessionPending } from "../../features/workspace/SessionGuard";
 import {
   loginDestination,
   SectionDisabled,
   SectionForbidden,
-  SessionError,
-  SessionGuard,
-  SessionPending,
-} from "../../features/workspace/SessionGuard";
+} from "../../features/workspace/session-routing";
 import {
   canOpenSection,
   getWorkspacePath,

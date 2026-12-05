@@ -47,7 +47,15 @@ async function checkDependencies(next: readonly InstallationModule[], session: C
     throw new Error("Cannot disable Telegram notifications while a delivery is in progress");
   }
   const [delivery] = await ReadyIntentModel.aggregate([
-    { $match: { $or: [{ status: "PENDING" }, { status: { $exists: false } }] } },
+    {
+      $match: {
+        $or: [
+          { status: "PENDING" },
+          { status: { $exists: false } },
+          { status: "FAILED", nextAttemptAt: { $type: "date" } },
+        ],
+      },
+    },
     {
       $lookup: {
         from: OrderModel.collection.name,

@@ -45,11 +45,14 @@ import {
   orderHistoryResponseSchema,
   orderListRequestSchema,
   orderListResponseSchema,
+  orderSearchSchema,
+  orderSearchPageSchema,
   orderReadResponseSchema,
   orderSchema,
   productionListResponseSchema,
   productionTaskSchema,
   telegramAuthRequestSchema,
+  telegramStatusSchema,
   telegramAuthResponseSchema,
   trackingOrderSchema,
   trackingParamsSchema,
@@ -253,6 +256,11 @@ export const routes = [
     },
   }),
   route("protected-read", {
+    "GET workspace/integrations/telegram": {
+      action: "telegram.status",
+      permission: "integrations:read",
+      response: telegramStatusSchema,
+    },
     "GET workspace/employees": {
       action: "employees.list",
       permission: "employees:manage",
@@ -290,6 +298,12 @@ export const routes = [
       permission: "orders:read",
       request: orderListRequestSchema,
       response: orderListResponseSchema,
+    },
+    "GET orders/search": {
+      action: "orders.search",
+      permission: "orders:read",
+      request: orderSearchSchema,
+      response: orderSearchPageSchema,
     },
     "GET orders/:id": {
       action: "orders.read",

@@ -181,6 +181,35 @@ export const createOrderResponseSchema = z.strictObject({
 
 export const orderListRequestSchema = z.strictObject({});
 export const orderListResponseSchema = z.array(orderSchema);
+const searchNumber = (min: number, max: number) =>
+  z
+    .union([
+      z.number(),
+      z
+        .string()
+        .regex(/^[1-9][0-9]*$/)
+        .transform(Number),
+    ])
+    .pipe(z.number().int().min(min).max(max));
+
+export const orderSearchSchema = z
+  .strictObject({
+    status: orderStatusSchema.optional(),
+    source: orderSourceSchema.optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+    q: z.string().trim().min(1).max(100).optional(),
+    page: searchNumber(1, 100000).default(1),
+    pageSize: searchNumber(10, 100).default(20),
+  })
+  .refine(({ from, to }) => !from || !to || from <= to);
+
+export const orderSearchPageSchema = z.strictObject({
+  items: orderListResponseSchema,
+  total: z.number().int().nonnegative(),
+});
+export type OrderSearch = z.output<typeof orderSearchSchema>;
+
 export const orderReadResponseSchema = orderSchema;
 
 export type OrderSource = z.infer<typeof orderSourceSchema>;

@@ -69,10 +69,12 @@ encrypted response. Readiness writes a notification record keyed by event ID in 
 The Telegram worker wakes on `order.ready` and scans MongoDB on startup and at
 intervals. It claims each pending record atomically and sends only to the Telegram
 identity linked to an eligible order. The record stores the delivery status,
-recipient, attempt count, and a failure code when available. Telegram API
-rejections are terminal failures. Interrupted or ambiguous sends are recorded as
-unknown without automatic redelivery. A node with no bot token leaves records
-pending for a configured worker.
+recipient, attempt count, and a failure code when available. Telegram rate limits explicitly reject delivery. Those responses schedule a retry with
+exponential backoff and respect Telegram's retry delay. A delivery gets up to five
+attempts. Interrupted sends, connection failures and server errors are recorded as
+unknown without automatic redelivery. An event identifies one delivery, and the worker
+pins the recipient on the first attempt. A node with no bot token leaves records pending
+for a configured worker.
 
 Telegram Mini App login accepts signed init data for up to one hour, with 30 seconds
 of future clock tolerance. It upserts a profile by the verified Telegram user ID.
@@ -130,3 +132,15 @@ Signed-in browser checkout binds new orders to the Store account. A guest order 
 once from My Orders using its tracking link and original email address or phone number.
 The ownership change is audited. The tracking link remains valid. Customer sessions have their
 own audience, signing key and token type and cannot authorize employee actions.
+
+## Workspace views
+
+Workspace navigation groups sales, operations and administration. The internal catalog
+is readable by permitted staff in both profiles. Catalog changes require management
+permissions. The storefront and Telegram integration views reflect the effective
+settings of the installation. Staff change those settings through deployment
+configuration.
+
+Order search filters by source, status, UTC creation date and literal text in order number
+or contact fields. The table stores filters and page in the URL. The overview chart
+uses stored order counts by source and by UTC day for the last 14 days, including cancelled orders.

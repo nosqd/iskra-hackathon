@@ -6,6 +6,7 @@ export const employeeRoleSchema = z.enum(["viewer", "admin", "manager", "operati
 export const businessPermissionSchema = z.enum([
   "session:read",
   "employees:manage",
+  "integrations:read",
   "dashboard:manage",
   "catalog:manage",
   "catalog:read",
@@ -96,3 +97,8 @@ export type EmployeeLoginResponse = z.infer<typeof employeeLoginResponseSchema>;
 export type TelegramAuthRequest = z.infer<typeof telegramAuthRequestSchema>;
 export type CustomerSession = z.infer<typeof customerSessionSchema>;
 export type TelegramAuthResponse = z.infer<typeof telegramAuthResponseSchema>;
+
+export const telegramStatusSchema = z.strictObject({
+  notifications: z.boolean(),
+  retrying: z.number().int().nonnegative(),
+});

@@ -46,6 +46,7 @@ export function AppHeader() {
         <div className="flex items-center gap-1">
           <Link
             to={home}
+            preload={home === "/workspace" ? false : "intent"}
             className="inline-flex min-h-11 items-center no-underline"
             style={{
               color: token.colorText,
@@ -90,6 +91,7 @@ export function AppHeader() {
           {home !== "/" && (
             <Link
               to={home}
+              preload={home === "/workspace" ? false : "intent"}
               className="inline-flex min-h-11 items-center no-underline"
               style={{ color: token.colorTextSecondary, fontSize: token.fontSizeLG }}
             >
@@ -115,7 +117,14 @@ export function AppHeader() {
               onClick: () => setAccountOpen(false),
               items: [
                 hasWorkspace
-                  ? { key: "account", label: <Link to="/workspace">{m.section_workspace()}</Link> }
+                  ? {
+                      key: "account",
+                      label: (
+                        <Link to="/workspace" preload={false}>
+                          {m.section_workspace()}
+                        </Link>
+                      ),
+                    }
                   : {
                       key: "sign-in",
                       label: onLoginPage ? (
@@ -123,6 +132,7 @@ export function AppHeader() {
                       ) : (
                         <Link
                           to="/workspace/login"
+                          preload={false}
                           state={(previous) => ({ ...previous, loginReturnTo: href })}
                         >
                           {m.workspace_sign_in()}
