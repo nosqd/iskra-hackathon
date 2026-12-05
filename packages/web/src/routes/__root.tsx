@@ -30,7 +30,6 @@ function RootLayout() {
           "--app-surface": token.colorBgContainer,
           "--app-fill": token.colorFillQuaternary,
           "--app-border": token.colorBorder,
-          colorScheme: mode,
           "--app-muted": token.colorTextSecondary,
           "--app-rule": token.colorBorderSecondary,
           background: token.colorBgLayout,

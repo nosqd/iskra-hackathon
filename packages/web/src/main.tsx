@@ -3,7 +3,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { App, ConfigProvider } from "antd";
 import ruRU from "antd/locale/ru_RU";
 import "dayjs/locale/ru";
-import { StrictMode, useState } from "react";
+import { StrictMode, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useTelegramColorScheme } from "./features/store/telegram";
 import { designTheme } from "./lib/design-theme";
@@ -82,6 +82,11 @@ function Providers() {
   const browserTheme = useUiState((state) => state.themeMode);
   const telegramTheme = useTelegramColorScheme();
   const themeMode = browserTheme ?? telegramTheme ?? "light";
+
+  useLayoutEffect(() => {
+    document.documentElement.style.colorScheme = themeMode;
+  }, [themeMode]);
+
   return (
     <ConfigProvider
       componentSize="small"
