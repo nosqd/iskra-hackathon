@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import {
   emptyParamsSchema,
-  installationSchema,
+  installationStateSchema,
   setupOptionsSchema,
   setupRequestSchema,
   type SetupRequest,
@@ -79,6 +79,6 @@ export const setup = {
       await current.save({ session });
     });
 
-    return installationSchema.parse(await installationState());
+    return installationStateSchema.parse(await installationState());
   },
 };

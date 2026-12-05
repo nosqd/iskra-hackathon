@@ -33,6 +33,7 @@ import {
   inventoryCheckResponseSchema,
   inventoryListResponseSchema,
   installationSchema,
+  installationStateSchema,
   setupOptionsSchema,
   setupRequestSchema,
   managedCatalogSchema,
@@ -228,6 +229,11 @@ export const routes = [
       response: installationSchema,
       availableDuringSetup: true,
     },
+    "GET installation/state": {
+      action: "installation.state",
+      response: installationStateSchema,
+      availableDuringSetup: true,
+    },
     "GET installation/setup": {
       action: "installation.setupOptions",
       response: setupOptionsSchema,
@@ -258,7 +264,7 @@ export const routes = [
         "POST installation/setup": {
           action: "installation.setup",
           request: setupRequestSchema,
-          response: installationSchema,
+          response: installationStateSchema,
           availableDuringSetup: true,
         },
       },

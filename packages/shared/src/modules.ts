@@ -42,10 +42,10 @@ export const enabledModulesSchema = z.array(moduleSchema).superRefine((enabled, 
 
 const installationNameSchema = z.string().trim().min(1).max(100);
 
-export const installationSchema = z.strictObject({
-  modules: enabledModulesSchema,
+export const installationSchema = z.strictObject({ modules: enabledModulesSchema });
+export const installationStateSchema = installationSchema.extend({
   name: installationNameSchema.optional(),
-  setupRequired: z.boolean().default(false),
+  setupRequired: z.boolean(),
 });
 
 export const setupOptionsSchema = z.strictObject({
