@@ -14,7 +14,8 @@ import { m } from "../paraglide/messages.js";
 
 export const Route = createFileRoute("/_store")({
   async beforeLoad({ context: { queryClient }, location }) {
-    const { modules } = await queryClient.fetchQuery(installationOptions);
+    const { modules, setupRequired } = await queryClient.fetchQuery(installationOptions);
+    if (setupRequired) throw redirect({ to: "/setup", replace: true });
     if (!modules.includes("storefront")) {
       if (location.pathname === "/") throw redirect({ to: "/workspace", replace: true });
       throw notFound();

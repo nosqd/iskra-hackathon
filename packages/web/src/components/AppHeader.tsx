@@ -54,7 +54,7 @@ export function AppHeader() {
               fontWeight: token.fontWeightStrong,
             }}
           >
-            {m.app_title()}
+            {installation?.name ?? m.app_title()}
           </Link>
           {hasWorkspace && (
             <Dropdown

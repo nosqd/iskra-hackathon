@@ -1,9 +1,17 @@
-import { emptyParamsSchema, installationSchema } from "@iskra/shared";
+import { emptyParamsSchema, installationSchema, installationStateSchema } from "@iskra/shared";
 import type { ActionSchema } from "moleculer";
-import { enabledModules } from "../../../modules.js";
+import { installationState } from "../../../modules.js";
 import { zodParams } from "../../../validation.js";
 
 export const read = {
   params: zodParams(emptyParamsSchema),
-  handler: () => installationSchema.parse({ modules: enabledModules() }),
+  async handler() {
+    const { modules } = await installationState();
+    return installationSchema.parse({ modules });
+  },
+} satisfies ActionSchema;
+
+export const state = {
+  params: zodParams(emptyParamsSchema),
+  handler: async () => installationStateSchema.parse(await installationState()),
 } satisfies ActionSchema;
