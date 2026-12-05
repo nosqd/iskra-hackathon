@@ -6,6 +6,7 @@ export const employeeRoleSchema = z.enum(["viewer", "admin", "manager", "operati
 export const businessPermissionSchema = z.enum([
   "session:read",
   "employees:manage",
+  "customers:read",
   "integrations:read",
   "dashboard:manage",
   "catalog:manage",
@@ -14,6 +15,7 @@ export const businessPermissionSchema = z.enum([
   "orders:create",
   "orders:manage",
   "inventory:read",
+  "inventory:manage",
   "production:read",
   "production:manage",
   "analytics:read",
@@ -31,6 +33,7 @@ export const employeeRolePermissions = {
     "orders:read",
     "orders:create",
     "orders:manage",
+    "customers:read",
     "inventory:read",
   ],
   operations: [
@@ -40,6 +43,7 @@ export const employeeRolePermissions = {
     "inventory:read",
     "production:read",
     "production:manage",
+    "inventory:manage",
   ],
   leader: [
     "session:read",

@@ -1,3 +1,4 @@
+import { validateOrderPhone } from "../validation.js";
 import {
   canEditOrder,
   orderSchema,
@@ -44,6 +45,7 @@ export const update = {
         if (changes.items) Object.assign(order, await priceItems(changes.items, session));
         if (changes.contact) {
           const { name, phone, email } = changes.contact;
+          if (phone !== order.contact.phone) validateOrderPhone(phone);
           order.contact = { name, ...(phone && { phone }), ...(email && { email }) };
         }
         if (changes.desiredDueAt !== undefined)

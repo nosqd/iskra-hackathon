@@ -1,7 +1,9 @@
+import { ApiError } from "../../../lib/api";
+import { orderFailure } from "../../orders/validation";
 import { canEditOrder, canTransitionOrderStatus, type Order, type OrderItem } from "@iskra/shared";
 import { useQuery } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
-import { Alert, Button, Descriptions, Popconfirm, Space, Table, Tag } from "antd";
+import { Alert, Button, Descriptions, Popconfirm, Space, Table, Tag, Typography } from "antd";
 import { useState } from "react";
 import { m } from "../../../paraglide/messages.js";
 import { formatPrice } from "../../store/format";
@@ -9,6 +11,7 @@ import {
   auditLabels,
   formatDate,
   orderStatusLabels,
+  orderStatusColors,
   productionStatusLabels,
   sourceLabels,
 } from "../labels";
@@ -43,46 +46,68 @@ const orderActions = [
 ] as const;
 
 function OrderActions({ order, edit }: { order: Order; edit: () => void }) {
-  const write = useWorkspaceWrite();
+  const write = useWorkspaceWrite(true);
+  const [failure, setFailure] = useState<unknown>();
   const { modules } = useRouteContext({ from: "/workspace/_protected" });
   const recheck =
     order.status === "CONFIRMED" && order.inventoryUnchecked && modules.includes("inventory");
   return (
-    <Space wrap>
-      {canEditOrder(order) && (
-        <Button disabled={write.isPending} onClick={edit}>
-          {m.ops_edit()}
-        </Button>
+    <div className="flex flex-col gap-3">
+      {failure !== undefined && (
+        <Alert
+          type="warning"
+          showIcon
+          title={orderFailure(failure)}
+          action={
+            failure instanceof ApiError &&
+            failure.code === "DUE_DATE_REQUIRED" &&
+            canEditOrder(order) ? (
+              <Button onClick={edit}>{m.ops_edit()}</Button>
+            ) : undefined
+          }
+        />
       )}
-      {orderActions
-        .filter(
-          ({ action, status }) =>
-            (action === "confirm" && recheck) || canTransitionOrderStatus(order.status, status),
-        )
-        .map(({ action, label, question }) => (
-          <Popconfirm
-            key={action}
-            title={action === "confirm" && recheck ? m.ops_recheck_stock_question() : question()}
-            disabled={write.isPending}
-            onConfirm={() =>
-              write.submit({
-                kind: "order",
-                id: order.id,
-                action,
-                version: order.version,
-              })
-            }
-          >
-            <Button
+      <Space wrap>
+        {canEditOrder(order) && (
+          <Button disabled={write.isPending} onClick={edit}>
+            {m.ops_edit()}
+          </Button>
+        )}
+        {orderActions
+          .filter(
+            ({ action, status }) =>
+              (action === "confirm" && recheck) || canTransitionOrderStatus(order.status, status),
+          )
+          .map(({ action, label, question }) => (
+            <Popconfirm
+              key={action}
+              title={action === "confirm" && recheck ? m.ops_recheck_stock_question() : question()}
               disabled={write.isPending}
-              danger={action === "cancel"}
-              type={action === "cancel" ? "default" : "primary"}
+              onConfirm={() => {
+                setFailure(undefined);
+                return write.submit(
+                  {
+                    kind: "order",
+                    id: order.id,
+                    action,
+                    version: order.version,
+                  },
+                  undefined,
+                  setFailure,
+                );
+              }}
             >
-              {action === "confirm" && recheck ? m.ops_recheck_stock() : label()}
-            </Button>
-          </Popconfirm>
-        ))}
-    </Space>
+              <Button
+                disabled={write.isPending}
+                danger={action === "cancel"}
+                type={action === "cancel" ? "default" : "primary"}
+              >
+                {action === "confirm" && recheck ? m.ops_recheck_stock() : label()}
+              </Button>
+            </Popconfirm>
+          ))}
+      </Space>
+    </div>
   );
 }
 
@@ -104,6 +129,7 @@ function OrderHistory({ id }: { id: string }) {
         loading={history.isPending}
         dataSource={history.data ?? []}
         pagination={false}
+        scroll={{ x: 440 }}
         columns={[
           { title: m.ops_date(), render: (_, event) => formatDate(event.occurredAt) },
           { title: m.ops_action(), render: (_, event) => auditLabels[event.action]() },
@@ -137,6 +163,7 @@ function OrderTasks({ order }: { order: Order }) {
         loading={tasks.isPending}
         dataSource={tasks.data ?? []}
         pagination={false}
+        scroll={{ x: 440 }}
         columns={[
           {
             title: m.ops_product(),
@@ -156,7 +183,7 @@ export function OrderDetails({ id, canManage }: { id: string; canManage: boolean
   const query = useQuery(orderOptions(credentials, id));
   const { modules } = useRouteContext({ from: "/workspace/_protected" });
   const inventory = modules.includes("inventory");
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<Order>();
   const order = query.data;
   if (query.isError)
     return (
@@ -167,21 +194,38 @@ export function OrderDetails({ id, canManage }: { id: string; canManage: boolean
       />
     );
   if (!order) return <p>{m.workspace_session_loading()}</p>;
-  if (editing && canManage && canEditOrder(order)) {
-    return <OrderForm key={order.version} order={order} close={() => setEditing(false)} />;
+  if (editing && canManage) {
+    return (
+      <OrderForm
+        order={editing}
+        close={() => {
+          setEditing(undefined);
+          void query.refetch();
+        }}
+      />
+    );
   }
   const unchecked = order.inventoryUnchecked || (!inventory && order.status === "NEW");
   return (
     <div className="flex flex-col gap-4">
       {unchecked && <Alert type="info" title={m.ops_inventory_unchecked()} />}
       <Descriptions
-        title={order.number}
+        title={
+          <Typography.Text
+            className="wrap-anywhere"
+            copyable={{ text: order.number, tooltips: [m.order_copy_number(), undefined] }}
+          >
+            {order.number}
+          </Typography.Text>
+        }
         column={{ xs: 1, sm: 2 }}
         items={[
           {
             key: "status",
             label: m.ops_status(),
-            children: <Tag>{orderStatusLabels[order.status]()}</Tag>,
+            children: (
+              <Tag color={orderStatusColors[order.status]}>{orderStatusLabels[order.status]()}</Tag>
+            ),
           },
           { key: "source", label: m.ops_source(), children: sourceLabels[order.source]() },
           { key: "name", label: m.ops_customer(), children: order.contact.name },
@@ -199,7 +243,7 @@ export function OrderDetails({ id, canManage }: { id: string; canManage: boolean
           { key: "total", label: m.ops_total(), children: formatPrice(order.totalMinor) },
         ]}
       />
-      {canManage && <OrderActions order={order} edit={() => setEditing(true)} />}
+      {canManage && <OrderActions order={order} edit={() => setEditing(order)} />}
       <Table<OrderItem>
         aria-label={m.ops_items()}
         rowKey="productId"

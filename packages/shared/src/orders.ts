@@ -68,8 +68,13 @@ export const orderItemsInputSchema = z
   .array(orderItemInputSchema)
   .min(1)
   .max(100)
-  .refine((items) => new Set(items.map((item) => item.productId)).size === items.length, {
-    message: "Product IDs must be unique",
+  .superRefine((items, ctx) => {
+    const seen = new Set<string>();
+    for (const [index, { productId }] of items.entries()) {
+      if (seen.has(productId))
+        ctx.addIssue({ code: "custom", path: [index, "productId"], message: "Duplicate product" });
+      seen.add(productId);
+    }
   });
 
 export const orderItemSchema = z

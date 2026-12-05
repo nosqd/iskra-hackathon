@@ -1,4 +1,6 @@
 import {
+  managedCustomerListSchema,
+  managedCustomerDetailSchema,
   analyticsOverviewSchema,
   catalogListResponseSchema,
   createOrderResponseSchema,
@@ -105,7 +107,7 @@ type WorkspaceWrite =
   | { kind: "order"; id: string; action: OrderOperation; version: number }
   | { kind: "production"; id: string; version: number };
 
-export function useWorkspaceWrite() {
+export function useWorkspaceWrite(inline = false) {
   const credentials = useWorkspaceCredentials();
   const client = useQueryClient();
   const queryKey = ["workspace", credentials.id];
@@ -152,13 +154,22 @@ export function useWorkspaceWrite() {
       },
       () => [queryKey],
     ),
-    async onError(error) {
-      if (error instanceof ApiError && error.status === 409)
+    meta: { inlineError: inline },
+    async onError(error, operation) {
+      if (
+        error instanceof ApiError &&
+        error.status === 409 &&
+        !(inline && operation.kind === "update")
+      )
         await client.invalidateQueries({ queryKey });
     },
   });
 
-  async function submit(operation: WorkspaceWrite, onSuccess?: () => void) {
+  async function submit(
+    operation: WorkspaceWrite,
+    onSuccess?: () => void,
+    onError?: (error: unknown) => void,
+  ) {
     if (busy.current) return;
     const signature = JSON.stringify(operation);
     if (last.current?.signature !== signature)
@@ -168,8 +179,8 @@ export function useWorkspaceWrite() {
       await mutation.mutateAsync({ ...operation, key: last.current.key });
       last.current = null;
       onSuccess?.();
-    } catch {
-      return;
+    } catch (error) {
+      onError?.(error);
     } finally {
       busy.current = false;
     }
@@ -177,3 +188,35 @@ export function useWorkspaceWrite() {
 
   return { isPending: mutation.isPending, submit };
 }
+
+export const customersOptions = (
+  credentials: Credentials,
+  filters: { q?: string | undefined; page: number },
+) => {
+  const params = new URLSearchParams({ page: String(filters.page) });
+  if (filters.q) params.set("q", filters.q);
+  return queryOptions({
+    queryKey: ["workspace", credentials.id, "customers", filters],
+    queryFn: ({ signal }) =>
+      request({
+        method: "GET",
+        path: `/api/workspace/customers?${params}`,
+        schema: managedCustomerListSchema,
+        auth: credentials.accessToken,
+        signal,
+      }),
+  });
+};
+
+export const customerOptions = (credentials: Credentials, id: string) =>
+  queryOptions({
+    queryKey: ["workspace", credentials.id, "customers", id],
+    queryFn: ({ signal }) =>
+      request({
+        method: "GET",
+        path: `/api/workspace/customers/${id}`,
+        schema: managedCustomerDetailSchema,
+        auth: credentials.accessToken,
+        signal,
+      }),
+  });

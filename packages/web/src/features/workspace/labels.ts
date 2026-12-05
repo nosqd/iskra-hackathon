@@ -42,3 +42,19 @@ export function formatDate(value: string | null) {
       )
     : m.ops_not_set();
 }
+
+export const orderStatusColors: Record<OrderStatus, string> = {
+  NEW: "default",
+  CONFIRMED: "blue",
+  IN_PRODUCTION: "gold",
+  READY: "green",
+  COMPLETED: "cyan",
+  CANCELLED: "red",
+};
+
+export const productionStatusColors: Record<ProductionStatus, string> = {
+  PENDING: "default",
+  IN_PROGRESS: "gold",
+  COMPLETED: "green",
+  CANCELLED: "red",
+};

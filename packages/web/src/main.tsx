@@ -1,10 +1,12 @@
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
-import { App, ConfigProvider, theme } from "antd";
+import { App, ConfigProvider } from "antd";
 import ruRU from "antd/locale/ru_RU";
+import "dayjs/locale/ru";
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useTelegramColorScheme } from "./features/store/telegram";
+import { designTheme } from "./lib/design-theme";
 import { ApiError } from "./lib/api";
 import { ThemeModeContext, useUiState } from "./lib/ui-state";
 import { m } from "./paraglide/messages.js";
@@ -34,6 +36,7 @@ function errorMessage(error: unknown) {
     if (error.status === 401) return m.request_authenticate();
     if (error.status === 403) return m.request_forbidden();
     if (error.code === "MODULE_DISABLED") return m.workspace_module_disabled();
+    if (error.code === "VERSION_CONFLICT") return m.order_version_conflict();
     if (error.code === "INSUFFICIENT_STOCK") return m.ops_insufficient_stock();
     if (error.code === "LAST_ADMIN") return m.employee_last_admin();
     if (error.code === "EMPLOYEE_EXISTS") return m.employee_exists();
@@ -58,7 +61,11 @@ function Dashboard() {
           if (!query.meta?.inlineError) onError(error);
         },
       }),
-      mutationCache: new MutationCache({ onError }),
+      mutationCache: new MutationCache({
+        onError: (error, _variables, _context, mutation) => {
+          if (!mutation.meta?.inlineError) onError(error);
+        },
+      }),
       defaultOptions: { queries: { retry: false } },
     });
     return { queryClient: client, router: makeRouter(client) };
@@ -78,8 +85,8 @@ function Providers() {
   return (
     <ConfigProvider
       componentSize="small"
-      locale={ruRU}
-      theme={{ algorithm: themeMode === "dark" ? theme.darkAlgorithm : theme.defaultAlgorithm }}
+      {...(getLocale() === "ru" && { locale: ruRU })}
+      theme={designTheme(themeMode === "dark")}
     >
       <App component={false}>
         <ThemeModeContext.Provider value={themeMode}>

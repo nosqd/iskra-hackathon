@@ -1,38 +1,38 @@
-import { UserOutlined } from "@ant-design/icons";
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { ShoppingCartOutlined, UserOutlined } from "@ant-design/icons";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate, useRouterState, type HistoryState } from "@tanstack/react-router";
 import { Button, Dropdown, theme } from "antd";
 import { useState } from "react";
+import { clearCustomerAccount } from "../features/store/account/requests";
+import { useAccountSession } from "../features/store/account/session";
+import { isTelegramLaunch } from "../features/store/telegram";
+import {
+  getAllowedSections,
+  getWorkspaceGroup,
+  getWorkspacePath,
+  workspaceGroups,
+} from "../features/workspace/sections";
 import { installationOptions } from "../lib/installation";
-import { getCredentials, isExpired, sessionOptions } from "../lib/session";
+import { isExpired, sessionOptions, useEmployeeCredentials } from "../lib/session";
 import { m } from "../paraglide/messages.js";
-
-const sectionPaths = ["/", "/status", "/workspace"] as const;
-
-const sections = {
-  "/": m.section_store,
-  "/status": m.section_status,
-  "/workspace": m.section_workspace,
-} as const;
 
 export function AppHeader() {
   const { token } = theme.useToken();
-  const location = useRouterState({ select: (state) => state.location });
-  const { pathname, href } = location;
-  const navigate = useNavigate();
-  const credentials = getCredentials();
-  const queries: ReturnType<typeof sessionOptions>[] =
-    credentials && !isExpired(credentials) ? [sessionOptions(credentials)] : [];
+  const { href, pathname } = useRouterState({ select: (state) => state.location });
+  const workspacePath = useRouterState({ select: ({ matches }) => getWorkspacePath(matches) });
+  const credentials = useEmployeeCredentials();
+  const queries = credentials && !isExpired(credentials) ? [sessionOptions(credentials)] : [];
   const [session] = useQueries({ queries });
-  const hasWorkspace = !session?.isError && session?.data?.permissions.includes("session:read");
   const { data: installation } = useQuery(installationOptions);
-  const storefront = installation?.modules.includes("storefront");
-  const section = getSectionHome(pathname);
-  const home = section === "/" && !storefront ? "/workspace" : section;
-  const paths = storefront ? sectionPaths : sectionPaths.filter((path) => path !== "/");
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const onLoginPage = pathname.replace(/\/+$/, "") === "/workspace/login";
+  const storefront = installation?.modules.includes("storefront") === true;
+  const active = getWorkspaceGroup(workspacePath);
+  const allowed =
+    session?.data && !session.isError && installation
+      ? getAllowedSections(session.data, installation.modules)
+      : [];
+  const workspace = pathname.startsWith("/workspace");
+  const home = storefront && !workspace ? "/" : "/workspace";
+  const cartVisible = storefront && !workspace && !installation?.setupRequired;
 
   return (
     <header
@@ -42,124 +42,182 @@ export function AppHeader() {
         borderBottom: `1px solid ${token.colorBorderSecondary}`,
       }}
     >
-      <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex items-center gap-1">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+        <div className="flex min-h-16 items-center justify-between gap-3">
           <Link
             to={home}
-            preload={home === "/workspace" ? false : "intent"}
-            className="inline-flex min-h-11 items-center no-underline"
-            style={{
-              color: token.colorText,
-              fontSize: token.fontSizeLG,
-              fontWeight: token.fontWeightStrong,
-            }}
+            preload={false}
+            className="min-w-0 truncate text-lg font-semibold no-underline"
+            style={{ color: token.colorText }}
           >
             {installation?.name ?? m.app_title()}
           </Link>
-          {hasWorkspace && (
-            <Dropdown
-              trigger={["click"]}
-              open={menuOpen}
-              onOpenChange={setMenuOpen}
-              menu={{
-                selectedKeys: [home],
-                items: paths.map((path) => ({
-                  key: path,
-                  label: sections[path](),
-                  onClick: () => {
-                    setMenuOpen(false);
-                    void navigate({ to: path });
-                  },
-                })),
-              }}
-            >
-              <Button
-                type="text"
-                size="middle"
-                aria-label={m.section_menu()}
-                aria-haspopup="menu"
-                aria-expanded={menuOpen}
-                icon={
-                  <span
-                    aria-hidden="true"
-                    className="mb-1 inline-block size-1.5 rotate-45 border-0 border-r border-b border-solid"
-                  />
+          <div className="flex shrink-0 items-center gap-1">
+            {cartVisible && (
+              <Link
+                to="/cart"
+                title={m.cart_title()}
+                aria-label={m.cart_title()}
+                className="app-icon-link"
+              >
+                <ShoppingCartOutlined />
+              </Link>
+            )}
+            {!installation?.setupRequired && (
+              <AccountMenu
+                href={href}
+                pathname={pathname}
+                storefront={storefront}
+                workspaceAccess={allowed.length > 0}
+                telegram={
+                  installation?.modules.includes("telegramMiniApp") === true && isTelegramLaunch()
                 }
               />
-            </Dropdown>
-          )}
-          {home !== "/" && (
-            <Link
-              to={home}
-              preload={home === "/workspace" ? false : "intent"}
-              className="inline-flex min-h-11 items-center no-underline"
-              style={{ color: token.colorTextSecondary, fontSize: token.fontSizeLG }}
-            >
-              {sections[home]()}
-            </Link>
-          )}
+            )}
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          {home === "/" && (
-            <Link
-              to="/cart"
-              className="inline-flex min-h-11 items-center"
-              style={{ color: token.colorLink }}
-            >
-              {m.cart_title()}
-            </Link>
-          )}
-          <Dropdown
-            trigger={["click"]}
-            open={accountOpen}
-            onOpenChange={setAccountOpen}
-            menu={{
-              onClick: () => setAccountOpen(false),
-              items: [
-                hasWorkspace
-                  ? {
-                      key: "account",
-                      label: (
-                        <Link to="/workspace" preload={false}>
-                          {m.section_workspace()}
-                        </Link>
-                      ),
-                    }
-                  : {
-                      key: "sign-in",
-                      label: onLoginPage ? (
-                        m.workspace_sign_in()
-                      ) : (
-                        <Link
-                          to="/workspace/login"
-                          preload={false}
-                          state={(previous) => ({ ...previous, loginReturnTo: href })}
-                        >
-                          {m.workspace_sign_in()}
-                        </Link>
-                      ),
-                      disabled: onLoginPage,
-                    },
-              ],
-            }}
-          >
-            <Button
-              type="text"
-              aria-label={m.account_menu()}
-              aria-haspopup="menu"
-              aria-expanded={accountOpen}
-              icon={<UserOutlined />}
-              disabled={session?.isPending ?? false}
-            />
-          </Dropdown>
-        </div>
+        {allowed.length > 0 && (
+          <nav aria-label={m.workspace_navigation()} className="app-module-nav">
+            {workspaceGroups.map((group) => {
+              const first = group.paths.find((path) => allowed.includes(path));
+              return (
+                first && (
+                  <Link
+                    key={first}
+                    to={first}
+                    preload={false}
+                    activeOptions={{ exact: true }}
+                    aria-current={active === group ? "location" : undefined}
+                  >
+                    {group.title()}
+                  </Link>
+                )
+              );
+            })}
+            {storefront && (
+              <Link
+                to="/"
+                preload={false}
+                activeOptions={{ exact: true }}
+                aria-current={workspace ? undefined : "location"}
+              >
+                {m.section_store()}
+              </Link>
+            )}
+          </nav>
+        )}
       </div>
     </header>
   );
 }
 
-function getSectionHome(pathname: string) {
-  if (pathname === "/workspace" || pathname.startsWith("/workspace/")) return "/workspace";
-  if (pathname === "/status" || pathname === "/status/") return "/status";
-  return "/";
+function AccountMenu({
+  href,
+  pathname,
+  storefront,
+  workspaceAccess,
+  telegram,
+}: {
+  href: string;
+  pathname: string;
+  storefront: boolean;
+  workspaceAccess: boolean;
+  telegram: boolean;
+}) {
+  const account = useAccountSession();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const employeeLink = workspaceAccess ? (
+    <Link to="/workspace" preload={false}>
+      {m.workspace_overview()}
+    </Link>
+  ) : (
+    <Link
+      to="/workspace/login"
+      preload={false}
+      state={(previous) => ({ ...previous, loginReturnTo: href })}
+    >
+      {m.employee_sign_in_link()}
+    </Link>
+  );
+
+  const icon = <UserOutlined />;
+  const customerLogin = {
+    to: "/account/login",
+    search: { next: pathname.startsWith("/tracking/") ? undefined : href },
+    state: (previous: HistoryState) => ({ ...previous, loginReturnTo: href }),
+  } as const;
+  if (!account && !workspaceAccess && !telegram) {
+    return (
+      <Button
+        type="text"
+        size="large"
+        aria-label={m.account_menu()}
+        icon={icon}
+        onClick={() => {
+          if (storefront && !pathname.startsWith("/workspace")) {
+            if (pathname !== "/account/login") void navigate(customerLogin);
+            return;
+          }
+          if (pathname !== "/workspace/login") {
+            void navigate({
+              to: "/workspace/login",
+              state: (previous) => ({ ...previous, loginReturnTo: href }),
+            });
+          }
+        }}
+      />
+    );
+  }
+
+  return (
+    <Dropdown
+      trigger={["click"]}
+      open={open}
+      onOpenChange={setOpen}
+      menu={{
+        onClick: () => setOpen(false),
+        items: [
+          ...(storefront && account && !telegram
+            ? [{ key: "profile", label: <Link to="/account">{m.customer_account_title()}</Link> }]
+            : []),
+          ...(storefront && (account || telegram)
+            ? [{ key: "orders", label: <Link to="/my-orders">{m.customer_orders_title()}</Link> }]
+            : []),
+          ...(storefront && account && !telegram
+            ? [
+                {
+                  key: "sign-out",
+                  label: m.workspace_sign_out(),
+                  onClick: () => {
+                    clearCustomerAccount(queryClient);
+                    if (pathname === "/account" || pathname === "/my-orders")
+                      void navigate({ to: "/" });
+                  },
+                },
+              ]
+            : []),
+          ...(!account && storefront && !telegram
+            ? [
+                {
+                  key: "customer",
+                  label: <Link {...customerLogin}>{m.account_sign_in()}</Link>,
+                },
+              ]
+            : []),
+          { key: "employee", label: employeeLink },
+        ],
+      }}
+    >
+      <Button
+        type="text"
+        size="large"
+        aria-label={m.account_menu()}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        icon={icon}
+      />
+    </Dropdown>
+  );
 }

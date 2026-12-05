@@ -25,13 +25,13 @@ export function CartItems({
       <ul className="m-0 list-none divide-y p-0">
         {selected.map((product) => (
           <li key={product.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
-            <div className="flex min-w-40 flex-col gap-1">
-              <Link to="/products/$id" params={{ id: product.id }}>
+            <div className="flex min-w-0 flex-1 basis-44 flex-col gap-1">
+              <Link className="wrap-anywhere" to="/products/$id" params={{ id: product.id }}>
                 {product.name}
               </Link>
               <Typography.Text type="secondary">{formatPrice(product.priceMinor)}</Typography.Text>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               {editable ? (
                 <InputNumber
                   min={1}

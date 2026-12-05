@@ -1,7 +1,21 @@
-import { createOrderRequestSchema, type Order, type CatalogListResponse } from "@iskra/shared";
+import { formatOrderDue, OrderDueField, parseOrderDue } from "../../orders/OrderDueField";
+import {
+  describeOrderIssue,
+  orderErrorIssues,
+  orderFailure,
+  orderField,
+} from "../../orders/validation";
+import {
+  createOrderRequestSchema,
+  orderIssues,
+  orderPhoneSchema,
+  type Order,
+  type OrderIssue,
+  type CatalogListResponse,
+} from "@iskra/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, Button, Form, Input, InputNumber, Select, Space } from "antd";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { m } from "../../../paraglide/messages.js";
 import { internalCatalogOptions, useWorkspaceCredentials, useWorkspaceWrite } from "../queries";
 
@@ -14,26 +28,29 @@ interface Values {
   confirmedDueAt?: string;
 }
 
-function localDate(value?: string | null) {
-  if (!value) return "";
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-}
-
-function toTimestamp(value?: string) {
-  return value ? new Date(value).toISOString() : null;
-}
-
 function LineFields({ products }: { products: CatalogListResponse }) {
   return (
     <Form.List name="items">
       {(fields, { add, remove }) => (
         <div className="flex flex-col gap-2">
           {fields.map(({ key, name }) => (
-            <div key={key} className="grid grid-cols-[minmax(0,1fr)_6rem_auto] items-start gap-2">
+            <div
+              key={key}
+              className="mb-1 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-2 sm:grid-cols-[minmax(0,1fr)_7rem_auto]"
+            >
               <Form.Item
                 name={[name, "productId"]}
-                rules={[{ required: true, message: m.ops_required() }]}
+                className="col-span-2 mb-2 sm:col-span-1"
+                label={m.ops_product()}
+                rules={[
+                  {
+                    required: true,
+                    message: m.order_row_error({
+                      row: name + 1,
+                      message: m.order_product_invalid(),
+                    }),
+                  },
+                ]}
               >
                 <Select
                   aria-label={m.ops_product()}
@@ -46,7 +63,19 @@ function LineFields({ products }: { products: CatalogListResponse }) {
               </Form.Item>
               <Form.Item
                 name={[name, "quantity"]}
-                rules={[{ required: true, message: m.ops_required() }]}
+                className="mb-2"
+                label={m.ops_quantity()}
+                rules={[
+                  {
+                    required: true,
+                    type: "integer",
+                    min: 1,
+                    message: m.order_row_error({
+                      row: name + 1,
+                      message: m.order_quantity_invalid(),
+                    }),
+                  },
+                ]}
               >
                 <InputNumber
                   aria-label={m.ops_quantity()}
@@ -56,7 +85,12 @@ function LineFields({ products }: { products: CatalogListResponse }) {
                   className="w-full"
                 />
               </Form.Item>
-              <Button danger disabled={fields.length <= 1} onClick={() => remove(name)}>
+              <Button
+                className="mb-2"
+                danger
+                disabled={fields.length <= 1}
+                onClick={() => remove(name)}
+              >
                 {m.ops_remove()}
               </Button>
             </div>
@@ -77,10 +111,12 @@ function LineFields({ products }: { products: CatalogListResponse }) {
 export function OrderForm({ order, close }: { order?: Order; close: () => void }) {
   const credentials = useWorkspaceCredentials();
   const catalog = useQuery(internalCatalogOptions(credentials));
-  const write = useWorkspaceWrite();
-  const [invalid, setInvalid] = useState(false);
-  const desired = localDate(order?.desiredDueAt);
-  const confirmed = localDate(order?.confirmedDueAt);
+  const write = useWorkspaceWrite(true);
+  const [form] = Form.useForm<Values>();
+  const [errors, setErrors] = useState<string[]>([]);
+  const fields = useRef<NonNullable<ReturnType<typeof orderField>>[]>([]).current;
+  const desired = formatOrderDue(order?.desiredDueAt);
+  const confirmed = formatOrderDue(order?.confirmedDueAt);
   const initialValues: Values = {
     name: order?.contact.name ?? "",
     phone: order?.contact.phone ?? "",
@@ -92,26 +128,64 @@ export function OrderForm({ order, close }: { order?: Order; close: () => void }
     ],
   };
 
+  function showIssues(issues: OrderIssue[]) {
+    setErrors(issues.filter((issue) => !orderField(issue)).map(describeOrderIssue));
+    const inputErrors = issues.flatMap((issue) => {
+      const field = orderField(issue);
+      if (!field) return [];
+      fields.push(field);
+      return [
+        {
+          name: field,
+          errors: [describeOrderIssue(issue)],
+        },
+      ];
+    });
+    form.setFields(inputErrors);
+    const first = inputErrors[0];
+    if (first) form.scrollToField(first.name, { focus: true, block: "nearest" });
+  }
+
+  function failed(error: unknown) {
+    const issues = orderErrorIssues(error);
+    if (issues) showIssues(issues);
+    else setErrors([orderFailure(error)]);
+  }
+
   function submit(values: Values) {
+    form.setFields(fields.splice(0).map((field) => ({ name: field, errors: [] })));
+    setErrors([]);
     const { name, phone, email, items } = values;
-    const parsed = createOrderRequestSchema.safeParse({
+    const desiredDate = parseOrderDue(values.desiredDueAt);
+    const confirmedDate = parseOrderDue(values.confirmedDueAt);
+    const input = {
       contact: {
         name,
-        ...(phone?.trim() && { phone }),
+        ...(phone?.trim() && { phone: phone.trim() }),
         ...(email?.trim() && { email: email.trim() }),
       },
       items: items.map(({ productId, quantity }) => ({ productId, quantity })),
       desiredDueAt:
         (values.desiredDueAt ?? "") === desired
           ? (order?.desiredDueAt ?? null)
-          : toTimestamp(values.desiredDueAt),
-    });
-    setInvalid(!parsed.success);
-    if (!parsed.success) return;
+          : (desiredDate?.toJSON() ?? null),
+    };
+    const parsed = createOrderRequestSchema.safeParse(input);
+    const issues = parsed.success ? [] : orderIssues(parsed.error.issues);
+    if (
+      input.contact.phone &&
+      input.contact.phone !== order?.contact.phone &&
+      !orderPhoneSchema.safeParse(input.contact.phone).success
+    )
+      issues.push({ reason: "phone" });
+    if (desiredDate?.isValid() === false) issues.push({ reason: "desiredDueAt" });
+    if (confirmedDate?.isValid() === false) issues.push({ reason: "confirmedDueAt" });
+    if (issues.length) showIssues(issues);
+    if (!parsed.success || issues.length) return;
 
     const { data } = parsed;
     if (!order) {
-      write.submit({ kind: "create", body: data }, close);
+      void write.submit({ kind: "create", body: data }, close, failed);
       return;
     }
     const itemsChanged =
@@ -120,27 +194,34 @@ export function OrderForm({ order, close }: { order?: Order; close: () => void }
         const current = order.items[index];
         return productId !== current?.productId || quantity !== current.quantity;
       });
+    const newConfirmed =
+      (values.confirmedDueAt ?? "") === confirmed
+        ? order.confirmedDueAt
+        : (confirmedDate?.toISOString() ?? null);
     const body = {
       version: order.version,
       ...(itemsChanged && { items: data.items }),
-      ...(JSON.stringify(data.contact) !== JSON.stringify(order.contact) && {
-        contact: data.contact,
-      }),
+      ...(data.contact.name !== order.contact.name ||
+      data.contact.phone !== order.contact.phone ||
+      data.contact.email !== order.contact.email
+        ? { contact: data.contact }
+        : {}),
       ...(data.desiredDueAt !== order.desiredDueAt && { desiredDueAt: data.desiredDueAt }),
-      ...((values.confirmedDueAt ?? "") !== confirmed && {
-        confirmedDueAt: toTimestamp(values.confirmedDueAt),
-      }),
+      ...(newConfirmed !== order.confirmedDueAt && { confirmedDueAt: newConfirmed }),
     };
     if (Object.keys(body).length === 1) {
       close();
       return;
     }
-    write.submit({ kind: "update", id: order.id, body }, close);
+    void write.submit({ kind: "update", id: order.id, body }, close, failed);
   }
 
   return (
     <Form<Values>
+      form={form}
+      scrollToFirstError={{ focus: true }}
       layout="vertical"
+      noValidate
       initialValues={initialValues}
       disabled={write.isPending}
       onFinish={submit}
@@ -148,24 +229,18 @@ export function OrderForm({ order, close }: { order?: Order; close: () => void }
       <Form.Item
         name="name"
         label={m.ops_customer()}
-        rules={[{ required: true, message: m.ops_required() }]}
+        rules={[{ required: true, message: m.order_name_invalid() }]}
       >
         <Input maxLength={200} />
       </Form.Item>
-      <Form.Item name="phone" label={m.ops_phone()}>
-        <Input maxLength={40} />
+      <Form.Item name="phone" label={m.ops_phone()} extra={m.order_contact_hint()}>
+        <Input type="tel" maxLength={40} />
       </Form.Item>
       <Form.Item name="email" label={m.ops_email()}>
         <Input type="email" maxLength={254} />
       </Form.Item>
-      <Form.Item name="desiredDueAt" label={m.ops_desired_due()}>
-        <Input type="datetime-local" />
-      </Form.Item>
-      {order && (
-        <Form.Item name="confirmedDueAt" label={m.ops_agreed_due()}>
-          <Input type="datetime-local" />
-        </Form.Item>
-      )}
+      <OrderDueField name="desiredDueAt" label={m.ops_desired_due()} />
+      {order && <OrderDueField name="confirmedDueAt" label={m.ops_agreed_due()} />}
       <p className="mt-0">{m.ops_items()}</p>
       {catalog.isError ? (
         <Alert
@@ -177,7 +252,9 @@ export function OrderForm({ order, close }: { order?: Order; close: () => void }
         <LineFields products={catalog.data ?? []} />
       )}
       <div className="mt-4">
-        {invalid && <Alert className="mb-3" type="error" title={m.ops_form_invalid()} />}
+        {errors.map((error) => (
+          <Alert key={error} className="mb-3" showIcon type="error" title={error} />
+        ))}
         <Space>
           <Button type="primary" htmlType="submit" loading={write.isPending}>
             {m.ops_save()}

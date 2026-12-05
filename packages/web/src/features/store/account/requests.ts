@@ -4,9 +4,10 @@ import {
   customerGoogleRedirectSchema,
   customerLoginResponseSchema,
 } from "@iskra/shared";
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { request } from "../../../lib/api";
+import { customerOrdersKey } from "../queries/order";
 import { accountSession, setAccountSession } from "./session";
 
 const googleFlowKey = "iskra-google-flow";
@@ -23,11 +24,20 @@ export function storeReturn(value?: string) {
   if (
     !url ||
     url.origin !== window.location.origin ||
-    (!["/", "/cart", "/checkout", "/my-orders", "/account"].includes(url.pathname) &&
-      !/^\/products\/[a-f0-9]{24}\/?$/i.test(url.pathname))
+    (!["/", "/cart", "/checkout", "/my-orders", "/account", "/status"].includes(
+      url.pathname.replace(/\/$/, "") || "/",
+    ) &&
+      !/^\/products\/[a-f0-9]{24}\/?$/i.test(url.pathname) &&
+      !/^\/tracking\/[a-f0-9]{64}\/?$/.test(url.pathname))
   )
     return "/my-orders";
   return `${url.pathname}${url.search}${url.hash}`;
+}
+
+export function clearCustomerAccount(queryClient: QueryClient) {
+  setAccountSession();
+  queryClient.removeQueries({ queryKey: ["customer-account"] });
+  queryClient.removeQueries({ queryKey: customerOrdersKey });
 }
 
 export const authOptions = queryOptions({

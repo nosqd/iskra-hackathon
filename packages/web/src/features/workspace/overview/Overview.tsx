@@ -66,7 +66,7 @@ export function Overview() {
           }
         />
       )}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {metrics.map(([key, title]) => (
           <Card key={key} size="small">
             <Statistic title={title()} value={data[key]} />
@@ -101,12 +101,20 @@ export function Overview() {
             rowKey={(row) => `${row.orderId}:${row.productId}`}
             dataSource={data.shortages}
             locale={{ emptyText: m.overview_no_shortages() }}
-            scroll={{ x: "max-content" }}
+            className="workspace-data-table"
+            tableLayout="fixed"
+            scroll={{ x: 440 }}
             columns={[
               {
                 title: m.ops_number(),
+                width: 155,
                 render: (_, row) => (
-                  <Link to="/workspace/orders" search={{ order: row.orderId }}>
+                  <Link
+                    className="order-number-link"
+                    to="/workspace/orders"
+                    search={{ order: row.orderId }}
+                    title={row.orderNumber}
+                  >
                     {row.orderNumber}
                   </Link>
                 ),
@@ -115,7 +123,7 @@ export function Overview() {
                 title: m.ops_product(),
                 render: (_, row) => products.get(row.productId) ?? row.productId,
               },
-              { title: m.ops_shortage(), dataIndex: "quantity", align: "right" },
+              { title: m.ops_shortage(), dataIndex: "quantity", align: "right", width: 90 },
             ]}
           />
         </section>

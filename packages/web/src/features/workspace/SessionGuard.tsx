@@ -75,13 +75,14 @@ export function SessionGuard() {
   const session = useQuery(sessionOptions(credentials));
   const navigate = useNavigate();
   const path = useRouterState({ select: ({ matches }) => getWorkspacePath(matches) });
+  const href = useRouterState({ select: ({ location }) => location.href });
   const rejected = isSessionRejected(session.error);
   const expired = isExpired(credentials);
 
   useEffect(() => {
     function expire() {
       clearSession(queryClient, credentials);
-      void navigate(loginDestination(path));
+      void navigate(loginDestination(path, href));
     }
     if (rejected || expired) {
       expire();
@@ -89,7 +90,7 @@ export function SessionGuard() {
     }
     const timeout = window.setTimeout(expire, Date.parse(credentials.expiresAt) - Date.now());
     return () => window.clearTimeout(timeout);
-  }, [credentials, expired, navigate, path, queryClient, rejected]);
+  }, [credentials, expired, href, navigate, path, queryClient, rejected]);
 
   function signOut() {
     clearSession(queryClient, credentials);

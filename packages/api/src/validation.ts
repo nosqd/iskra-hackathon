@@ -1,10 +1,27 @@
+import {
+  createOrderRequestSchema,
+  orderIssues,
+  updateOrderParamsSchema,
+  updateOrderRequestSchema,
+} from "@iskra/shared";
 import { Errors, Validators, type Middleware, type ServiceBroker } from "moleculer";
 import type { ZodType } from "zod";
+
+const orderSchemas = new Set<ZodType>([
+  createOrderRequestSchema,
+  updateOrderParamsSchema,
+  updateOrderRequestSchema,
+]);
 
 export function parseRequest<T>(schema: ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
   if (!result.success) {
-    throw new Errors.MoleculerClientError("Invalid request parameters", 422, "VALIDATION_ERROR");
+    throw new Errors.MoleculerClientError(
+      "Invalid request parameters",
+      422,
+      "VALIDATION_ERROR",
+      orderSchemas.has(schema) ? { fields: orderIssues(result.error.issues) } : undefined,
+    );
   }
   return result.data;
 }

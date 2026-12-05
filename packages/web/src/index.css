@@ -2,6 +2,45 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities);
 
+/* Golos Text, SIL Open Font License 1.1 (/licenses/golos-text.txt). */
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./assets/fonts/golos-text-cyrillic-ext.woff2") format("woff2");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./assets/fonts/golos-text-cyrillic.woff2") format("woff2");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./assets/fonts/golos-text-latin-ext.woff2") format("woff2");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+@font-face {
+  font-family: "Golos Text";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("./assets/fonts/golos-text-latin.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 .app-layout {
   min-height: 100dvh;
 }
@@ -55,4 +94,120 @@
     max(env(safe-area-inset-left, 0px), var(--tg-safe-area-inset-left, 0px)) +
       var(--tg-content-safe-area-inset-left, 0px)
   );
+}
+
+.app-icon-link {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  color: inherit;
+  font-size: 18px;
+}
+
+.app-module-nav {
+  display: flex;
+  gap: 1.25rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.app-module-nav a,
+.workspace-context nav a {
+  color: var(--app-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.app-module-nav a {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+}
+
+.app-module-nav a[aria-current],
+.workspace-context nav a[aria-current] {
+  color: var(--app-link);
+}
+
+.app-module-nav a[aria-current] {
+  border-color: currentColor;
+}
+
+.app-module-nav a:focus-visible,
+.workspace-context a:focus-visible,
+.app-icon-link:focus-visible {
+  outline: 2px solid var(--app-link);
+  outline-offset: -2px;
+}
+
+.workspace-frame,
+.workspace-frame .ant-table-wrapper,
+.workspace-frame .ant-card,
+.workspace-frame section {
+  min-width: 0;
+}
+
+.workspace-context {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--app-rule);
+}
+
+.workspace-frame h1,
+.workspace-frame h2,
+.workspace-frame h3 {
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+
+.workspace-frame h1 {
+  font-size: clamp(1.55rem, 3vw, 2rem);
+  font-weight: 650;
+}
+
+.workspace-frame h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.workspace-frame h3 {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.workspace-drawer .ant-drawer-content-wrapper {
+  max-inline-size: 100vw;
+}
+
+.workspace-drawer .ant-descriptions-item-content,
+.workspace-drawer .ant-descriptions-title {
+  overflow-wrap: anywhere;
+}
+
+:is(.order-table, .workspace-data-table) .ant-table-cell {
+  overflow-wrap: anywhere;
+}
+
+.order-number-link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-table .ant-btn.order-number-link {
+  display: block;
+  max-width: 100%;
+  text-align: start;
+}
+
+:is(.order-table, .workspace-data-table) .ant-tag {
+  max-width: 100%;
+  white-space: normal;
 }

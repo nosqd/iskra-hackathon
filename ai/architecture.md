@@ -33,11 +33,16 @@ action is unavailable. The gateway passes the validated `Idempotency-Key` as
 `ctx.meta.idempotencyKey` for order and production mutations. Domain actions own
 idempotency storage and replay. The shared employee role matrix defines business permissions.
 
-The inventory service provides protected, read-only stock list and shortage preview actions.
-Only physical catalog products have stock; a known physical product without a stock record
-has zero availability, an unknown ID returns 404, and service items return 422 rather than
-a claim about service capacity. The list returns existing physical stock records. Both
-actions require `inventory:read`.
+The inventory service provides stock list and shortage preview actions under
+`inventory:read`. Only physical products have stock. A known physical product without a
+stock record has zero availability, an unknown ID returns 404, and a service returns 422.
+The workspace combines the stock list with active physical catalog items to show zero balances.
+
+Warehouse receipts require `inventory:manage` (administrators and operations staff). A
+receipt adds to on-hand stock, preserves reservations, and stores the employee, quantity,
+timestamp and resulting balance in `inventoryreceipts` in the same transaction. The unique
+employee/key pair replays the original balance for an identical request.
+
 The preview does not reserve stock or write to MongoDB. Order/production mutations must
 recheck stock and update inventory and reservations conditionally in the same local,
 replica-set transaction; a previous preview is not a guarantee of allocation.
@@ -135,11 +140,16 @@ own audience, signing key and token type and cannot authorize employee actions.
 
 ## Workspace views
 
-Workspace navigation groups sales, operations and administration. The internal catalog
-is readable by permitted staff in both profiles. Catalog changes require management
-permissions. The storefront and Telegram integration views reflect the effective
-settings of the installation. Staff change those settings through deployment
-configuration.
+The application header exposes sales, inventory, production, access, storefront settings
+and integrations according to effective installation modules and the current employee's
+permissions. Pages within a module share secondary navigation. The internal catalog is
+readable by permitted staff in both profiles. Catalog changes require management permissions.
+Storefront and Telegram integration screens reflect the effective deployment settings.
+
+Staff can search registered Store accounts with `customers:read` (administrators and managers).
+The customer detail includes the latest 50 owned Store orders for staff who also have
+`orders:read`. The workspace API projects out credentials and provider IDs. Customer account
+blocking, access resets and self-service name and password changes are follow-up work.
 
 Order search filters by source, status, UTC creation date and literal text in order number
 or contact fields. The table stores filters and page in the URL. The overview chart

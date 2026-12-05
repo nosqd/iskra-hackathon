@@ -1,11 +1,17 @@
+import dayjs from "dayjs";
 import { objectIdSchema, orderSourceSchema, orderStatusSchema, type Order } from "@iskra/shared";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Alert, Button, Drawer, Input, Select, Table, Tag } from "antd";
+import { Alert, Button, DatePicker, Drawer, Input, Select, Table, Tag, Typography } from "antd";
 import { useState } from "react";
 import { z } from "zod";
 import { formatPrice } from "../../../features/store/format";
-import { formatDate, orderStatusLabels, sourceLabels } from "../../../features/workspace/labels";
+import {
+  formatDate,
+  orderStatusColors,
+  orderStatusLabels,
+  sourceLabels,
+} from "../../../features/workspace/labels";
 import { OrderDetails } from "../../../features/workspace/orders/OrderDetails";
 import { OrderForm } from "../../../features/workspace/orders/OrderForm";
 import { orderSearchOptions } from "../../../features/workspace/queries";
@@ -64,62 +70,62 @@ function OrdersPage() {
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0">{m.workspace_orders()}</h1>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input.Search
-            key={q ?? ""}
-            defaultValue={q}
-            maxLength={100}
-            allowClear
-            aria-label={m.orders_search()}
-            placeholder={m.orders_search()}
-            className="w-56"
-            onSearch={(value) => changeFilters({ q: value.trim() || undefined })}
+        {canCreate && (
+          <Button type="primary" onClick={() => setCreating(true)}>
+            {m.ops_create_order()}
+          </Button>
+        )}
+      </div>
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-[minmax(12rem,1fr)_minmax(8rem,auto)_minmax(8rem,auto)_minmax(14rem,auto)]">
+        <Input.Search
+          key={q ?? ""}
+          defaultValue={q}
+          maxLength={100}
+          allowClear
+          aria-label={m.orders_search()}
+          placeholder={m.orders_search()}
+          className="col-span-2 min-w-0 lg:col-span-1"
+          onSearch={(value) => changeFilters({ q: value.trim() || undefined })}
+        />
+        <Select
+          allowClear
+          placeholder={m.orders_all_sources()}
+          aria-label={m.ops_source()}
+          value={source}
+          className="min-w-0"
+          options={orderSourceSchema.options.map((value) => ({
+            value,
+            label: sourceLabels[value](),
+          }))}
+          onChange={(value) => changeFilters({ source: value })}
+        />
+        <Select
+          allowClear
+          placeholder={m.ops_all_statuses()}
+          aria-label={m.ops_status()}
+          value={status}
+          className="min-w-0"
+          options={orderStatusSchema.options.map((value) => ({
+            value,
+            label: orderStatusLabels[value](),
+          }))}
+          onChange={(value) => changeFilters({ status: value })}
+        />
+        <div className="col-span-2 grid min-w-0 grid-cols-2 gap-2 lg:col-span-1">
+          <DatePicker
+            aria-label={m.orders_from()}
+            placeholder={m.orders_from()}
+            format="DD.MM.YYYY"
+            value={from ? dayjs(from) : null}
+            onChange={(value) => changeFilters({ from: value?.format("YYYY-MM-DD") })}
           />
-          <Select
-            allowClear
-            placeholder={m.orders_all_sources()}
-            aria-label={m.ops_source()}
-            value={source}
-            className="min-w-40"
-            options={orderSourceSchema.options.map((value) => ({
-              value,
-              label: sourceLabels[value](),
-            }))}
-            onChange={(value) => changeFilters({ source: value })}
+          <DatePicker
+            aria-label={m.orders_to()}
+            placeholder={m.orders_to()}
+            format="DD.MM.YYYY"
+            value={to ? dayjs(to) : null}
+            onChange={(value) => changeFilters({ to: value?.format("YYYY-MM-DD") })}
           />
-          <label>
-            {m.orders_from()}
-            <Input
-              type="date"
-              value={from ?? ""}
-              onChange={(event) => changeFilters({ from: event.target.value || undefined })}
-            />
-          </label>
-          <label>
-            {m.orders_to()}
-            <Input
-              type="date"
-              value={to ?? ""}
-              onChange={(event) => changeFilters({ to: event.target.value || undefined })}
-            />
-          </label>
-          <Select
-            allowClear
-            placeholder={m.ops_all_statuses()}
-            aria-label={m.ops_status()}
-            value={status}
-            className="min-w-40"
-            options={orderStatusSchema.options.map((value) => ({
-              value,
-              label: orderStatusLabels[value](),
-            }))}
-            onChange={(value) => changeFilters({ status: value })}
-          />
-          {canCreate && (
-            <Button type="primary" onClick={() => setCreating(true)}>
-              {m.ops_create_order()}
-            </Button>
-          )}
         </div>
       </div>
       {invalidPeriod && <Alert type="warning" title={m.orders_invalid_period()} />}
@@ -144,42 +150,76 @@ function OrdersPage() {
               search: (previous) => ({ ...previous, page: next === 1 ? undefined : next }),
             }),
         }}
-        scroll={{ x: "max-content" }}
+        className="order-table"
+        tableLayout="fixed"
+        scroll={{ x: 970 }}
         columns={[
           {
             title: m.ops_number(),
+            width: 184,
             render: (_, row) => (
-              <Button
-                type="link"
-                onClick={() =>
-                  void navigate({ search: (previous) => ({ ...previous, order: row.id }) })
-                }
-              >
-                {row.number}
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  type="link"
+                  title={row.number}
+                  className="order-number-link min-w-0 p-0"
+                  onClick={() =>
+                    void navigate({ search: (previous) => ({ ...previous, order: row.id }) })
+                  }
+                >
+                  {row.number}
+                </Button>
+                <Typography.Text
+                  className="shrink-0"
+                  copyable={{ text: row.number, tooltips: [m.order_copy_number(), undefined] }}
+                />
+              </div>
             ),
           },
-          { title: m.ops_source(), render: (_, row) => sourceLabels[row.source]() },
-          { title: m.ops_customer(), render: (_, row) => row.contact.name },
+          { title: m.ops_source(), width: 100, render: (_, row) => sourceLabels[row.source]() },
+          {
+            title: m.ops_customer(),
+            width: 144,
+            render: (_, row) => (
+              <span className="line-clamp-2" title={row.contact.name}>
+                {row.contact.name}
+              </span>
+            ),
+          },
           {
             title: m.ops_status(),
+            width: 150,
             render: (_, row) => (
               <>
-                <Tag>{orderStatusLabels[row.status]()}</Tag>
+                <Tag color={orderStatusColors[row.status]}>{orderStatusLabels[row.status]()}</Tag>
                 {(row.inventoryUnchecked || (!inventory && row.status === "NEW")) && (
                   <Tag>{m.ops_inventory_unchecked()}</Tag>
                 )}
               </>
             ),
           },
-          { title: m.ops_total(), render: (_, row) => formatPrice(row.totalMinor) },
-          { title: m.ops_desired_due(), render: (_, row) => formatDate(row.desiredDueAt) },
-          { title: m.ops_agreed_due(), render: (_, row) => formatDate(row.confirmedDueAt) },
+          {
+            title: m.ops_total(),
+            width: 118,
+            align: "right",
+            render: (_, row) => formatPrice(row.totalMinor),
+          },
+          {
+            title: m.ops_desired_due(),
+            width: 134,
+            render: (_, row) => formatDate(row.desiredDueAt),
+          },
+          {
+            title: m.ops_agreed_due(),
+            width: 140,
+            render: (_, row) => formatDate(row.confirmedDueAt),
+          },
         ]}
       />
       {order && (
         <Drawer
           open
+          rootClassName="workspace-drawer"
           title={m.ops_order_details()}
           size={720}
           onClose={() =>
@@ -190,7 +230,13 @@ function OrdersPage() {
         </Drawer>
       )}
       {creating && canCreate && (
-        <Drawer open title={m.ops_create_order()} size={640} onClose={() => setCreating(false)}>
+        <Drawer
+          open
+          rootClassName="workspace-drawer"
+          title={m.ops_create_order()}
+          size={640}
+          onClose={() => setCreating(false)}
+        >
           <OrderForm close={() => setCreating(false)} />
         </Drawer>
       )}

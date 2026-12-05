@@ -1,3 +1,4 @@
+import { validateOrderPhone } from "../validation.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
   createOrderRequestSchema,
@@ -71,6 +72,7 @@ export const create = {
     const hashes = requestHashes(ctx.params);
     const previous = await replay(scope, key.data, hashes);
     if (previous) return previous;
+    validateOrderPhone(ctx.params.contact.phone);
 
     if (
       !actor &&

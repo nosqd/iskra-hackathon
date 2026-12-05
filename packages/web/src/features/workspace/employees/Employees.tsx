@@ -90,7 +90,7 @@ export function Employees() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="m-0">{m.employees_title()}</h1>
         <Button type="primary" onClick={() => setEditing("new")}>
           {m.employee_create()}
@@ -113,7 +113,9 @@ export function Employees() {
           {
             title: m.employee_status(),
             render: (_, row) => (
-              <Tag>{row.disabled ? m.employee_blocked() : m.employee_active()}</Tag>
+              <Tag color={row.disabled ? "default" : "green"}>
+                {row.disabled ? m.employee_blocked() : m.employee_active()}
+              </Tag>
             ),
           },
           {
@@ -121,14 +123,18 @@ export function Employees() {
             render: (_, row) => <Button onClick={() => setEditing(row)}>{m.ops_edit()}</Button>,
           },
         ]}
-        scroll={{ x: "max-content" }}
+        className="workspace-data-table"
+        scroll={{ x: 440 }}
+        tableLayout="fixed"
       />
       <h2 className="m-0">{m.ops_history()}</h2>
       <Table
         rowKey="id"
         dataSource={history.data ?? []}
         loading={history.isPending}
-        scroll={{ x: "max-content" }}
+        className="workspace-data-table"
+        scroll={{ x: 440 }}
+        tableLayout="fixed"
         columns={[
           { title: m.ops_date(), render: (_, row) => formatDate(row.occurredAt) },
           { title: m.ops_actor(), render: (_, row) => subjects.get(row.actorId) ?? row.actorId },
@@ -198,7 +204,7 @@ function EmployeeForm({
       open
       onCancel={close}
       footer={null}
-      title={employee?.subject ?? m.employee_create()}
+      title={<span className="wrap-anywhere">{employee?.subject ?? m.employee_create()}</span>}
       closable={!pending}
     >
       <Form
@@ -234,7 +240,7 @@ function EmployeeForm({
         >
           <Input.Password autoComplete="new-password" maxLength={256} />
         </Form.Item>
-        <Space direction="vertical">
+        <Space orientation="vertical">
           {invalid && <Alert type="error" title={m.request_invalid()} />}
           <Button type="primary" htmlType="submit" loading={pending}>
             {m.employee_save()}

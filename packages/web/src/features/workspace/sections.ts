@@ -10,6 +10,7 @@ const workspacePaths = [
   "/workspace/inventory",
   "/workspace/production",
   "/workspace/employees",
+  "/workspace/customers",
   "/workspace/integrations",
   "/workspace/status",
 ] as const;
@@ -42,6 +43,11 @@ export const workspaceSections = {
     module: "production",
   },
   "/workspace/employees": { label: m.employees_title, permission: "employees:manage" },
+  "/workspace/customers": {
+    label: m.customers_title,
+    permission: "customers:read",
+    module: "storefront",
+  },
   "/workspace/status": { label: m.workspace_status, permission: "session:read" },
 } satisfies Record<
   WorkspacePath,
@@ -74,12 +80,21 @@ export function getAllowedSections(
   );
 }
 
-export const workspaceGroups = [
-  { title: null, paths: ["/workspace", "/workspace/storefront"] },
+interface WorkspaceGroup {
+  title: () => string;
+  paths: readonly WorkspacePath[];
+}
+
+export const workspaceGroups: readonly WorkspaceGroup[] = [
+  { title: m.workspace_overview, paths: ["/workspace", "/workspace/status"] },
   { title: m.workspace_sales, paths: ["/workspace/orders", "/workspace/catalog"] },
-  { title: m.workspace_operations, paths: ["/workspace/inventory", "/workspace/production"] },
-  {
-    title: m.workspace_administration,
-    paths: ["/workspace/employees", "/workspace/integrations", "/workspace/status"],
-  },
-] as const satisfies readonly { title: (() => string) | null; paths: readonly WorkspacePath[] }[];
+  { title: m.workspace_inventory, paths: ["/workspace/inventory"] },
+  { title: m.workspace_production, paths: ["/workspace/production"] },
+  { title: m.workspace_access, paths: ["/workspace/employees", "/workspace/customers"] },
+  { title: m.workspace_storefront, paths: ["/workspace/storefront"] },
+  { title: m.workspace_integrations, paths: ["/workspace/integrations"] },
+];
+
+export function getWorkspaceGroup(path?: WorkspacePath) {
+  return workspaceGroups.find((group) => path && group.paths.includes(path));
+}

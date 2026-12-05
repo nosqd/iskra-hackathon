@@ -15,32 +15,37 @@ import { ApiError, request } from "../../lib/api";
 import { m } from "../../paraglide/messages.js";
 
 const actions = {
-  login: { schema: customerLoginSchema, label: m.customer_sign_in },
+  login: { schema: customerLoginSchema, label: m.account_sign_in },
   register: { schema: customerRegisterSchema, label: m.customer_register },
   recover: { schema: customerRecoverySchema, label: m.customer_recover },
 };
 type Mode = keyof typeof actions;
+const returnState = z.object({ loginReturnTo: z.string().max(2048).optional() });
 
 export const Route = createFileRoute("/_store/account/login")({
   validateSearch: z.object({
     next: z.string().max(2048).optional().catch(undefined),
     oauthError: z.boolean().optional().catch(undefined),
   }),
-  beforeLoad: ({ search }) => {
-    if (accountSession() && !search.oauthError)
-      throw redirect({ href: storeReturn(search.next), replace: true });
+  beforeLoad: ({ search, location }) => {
+    const next = storeReturn(
+      search.next ?? returnState.safeParse(location.state).data?.loginReturnTo,
+    );
+    if (accountSession() && !search.oauthError) throw redirect({ href: next, replace: true });
+    return { next };
   },
   component: LoginPage,
 });
 
 function LoginPage() {
-  const { next, oauthError } = Route.useSearch();
+  const { oauthError } = Route.useSearch();
+  const { next } = Route.useRouteContext();
   const options = useQuery(authOptions);
   const navigate = Route.useNavigate();
   const [mode, setMode] = useState<Mode>("login");
   const [error, setError] = useState<string>();
   const [recovery, setRecovery] = useState<string>();
-  const google = useMutation({ mutationFn: () => startGoogle(storeReturn(next), false) });
+  const google = useMutation({ mutationFn: () => startGoogle(next, false) });
   const local = useMutation({
     meta: { inlineError: true },
     mutationFn: (body: unknown) =>
@@ -65,7 +70,7 @@ function LoginPage() {
         setRecovery(result.recoveryCode);
         return;
       }
-      await navigate({ href: storeReturn(next), replace: true });
+      await navigate({ href: next, replace: true });
     } catch (failure) {
       if (failure instanceof ApiError && failure.code === "CUSTOMER_USERNAME_EXISTS")
         setError(m.customer_username_exists());
@@ -85,10 +90,7 @@ function LoginPage() {
           <Typography.Text code copyable>
             {recovery}
           </Typography.Text>
-          <Button
-            type="primary"
-            onClick={() => void navigate({ href: storeReturn(next), replace: true })}
-          >
+          <Button type="primary" onClick={() => void navigate({ href: next, replace: true })}>
             {m.customer_continue()}
           </Button>
         </Space>
@@ -154,7 +156,16 @@ function LoginPage() {
             {m.customer_google_login()}
           </Button>
         )}
-        <Link to="/">{m.back_to_catalog()}</Link>
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+          <Link to="/">{m.back_to_catalog()}</Link>
+          <Link
+            to="/workspace/login"
+            preload={false}
+            state={(previous) => ({ ...previous, loginReturnTo: next })}
+          >
+            {m.employee_sign_in_link()}
+          </Link>
+        </div>
       </Space>
     </Card>
   );

@@ -20,13 +20,13 @@ import {
 } from "../../lib/session";
 
 export const Route = createFileRoute("/workspace/_protected")({
-  async beforeLoad({ context: { queryClient }, matches }) {
+  async beforeLoad({ context: { queryClient }, matches, location }) {
     const path = getWorkspacePath(matches);
     const credentials = getCredentials();
-    if (!credentials) throw redirect(loginDestination(path));
+    if (!credentials) throw redirect(loginDestination(path, location.href));
     if (isExpired(credentials)) {
       clearSession(queryClient, credentials);
-      throw redirect(loginDestination(path));
+      throw redirect(loginDestination(path, location.href));
     }
 
     const session = await queryClient
@@ -34,7 +34,7 @@ export const Route = createFileRoute("/workspace/_protected")({
       .catch((error: unknown) => {
         if (!isSessionRejected(error)) throw error;
         clearSession(queryClient, credentials);
-        throw redirect(loginDestination(path));
+        throw redirect(loginDestination(path, location.href));
       });
     if (getCredentials()?.id !== credentials.id) throw redirect(loginDestination());
     const { modules } = await queryClient.fetchQuery(installationOptions);

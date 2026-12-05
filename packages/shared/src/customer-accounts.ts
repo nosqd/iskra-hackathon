@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { customerAuthResponseSchema } from "./access.js";
 import { accountPasswordSchema } from "./employees.js";
-import { trackingTokenSchema } from "./domain.js";
+import { objectIdSchema, timestampSchema, trackingTokenSchema } from "./domain.js";
+import { trackingOrderSchema } from "./orders.js";
 
 const username = z
   .string()
@@ -46,4 +47,35 @@ export const customerGoogleFinishSchema = z.strictObject({
 export const customerClaimSchema = z.strictObject({
   token: trackingTokenSchema,
   contact: z.string().trim().min(3).max(254),
+});
+
+export const managedCustomerSchema = z.strictObject({
+  id: objectIdSchema,
+  name,
+  username: username.nullable(),
+});
+export const managedCustomerListRequestSchema = z.strictObject({
+  q: z.string().trim().min(1).max(100).optional(),
+  page: z
+    .union([
+      z.int(),
+      z
+        .string()
+        .regex(/^[1-9][0-9]{0,4}$/)
+        .transform(Number),
+    ])
+    .pipe(z.int().min(1).max(10000))
+    .default(1),
+});
+export const managedCustomerListSchema = z.strictObject({
+  items: z.array(managedCustomerSchema),
+  total: z.int().nonnegative(),
+});
+export const managedCustomerDetailSchema = managedCustomerSchema.extend({
+  orders: z.array(
+    trackingOrderSchema.pick({ number: true, status: true, totalMinor: true }).extend({
+      id: objectIdSchema,
+      createdAt: timestampSchema,
+    }),
+  ),
 });
