@@ -85,40 +85,45 @@ export function StatusView({
   ];
 
   return (
-    <Card title={<h1 className="m-0">{m.status_title()}</h1>}>
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Select<string>
-            aria-label={m.service_filter()}
-            className="w-56"
-            value={service ?? ""}
-            showSearch={{ optionFilterProp: "label" }}
-            onChange={(value) => onServiceChange(value || undefined)}
-            options={options}
+    <section className="flex flex-col gap-5">
+      <h1 className="app-page-title m-0">{m.status_title()}</h1>
+      <Card>
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Select<string>
+              aria-label={m.service_filter()}
+              className="w-56"
+              value={service ?? ""}
+              showSearch={{ optionFilterProp: "label" }}
+              onChange={(value) => onServiceChange(value || undefined)}
+              options={options}
+            />
+            <Button
+              loading={health.isFetching}
+              onClick={() =>
+                void queryClient.invalidateQueries({ queryKey: healthOptions.queryKey })
+              }
+            >
+              {m.refresh()}
+            </Button>
+          </div>
+          {health.isError && <Alert type="error" title={m.status_load_failed()} showIcon />}
+          <Table<ServiceHealth>
+            columns={columns}
+            dataSource={rows}
+            loading={health.isPending}
+            locale={{
+              emptyText: m.status_empty(),
+              expand: m.instances_show(),
+              collapse: m.instances_hide(),
+            }}
+            expandable={{ expandedRowRender: renderInstances }}
+            pagination={{ pageSize: 20, hideOnSinglePage: true, showSizeChanger: false }}
+            scroll={{ x: 470 }}
+            rowKey="fullName"
           />
-          <Button
-            loading={health.isFetching}
-            onClick={() => void queryClient.invalidateQueries({ queryKey: healthOptions.queryKey })}
-          >
-            {m.refresh()}
-          </Button>
         </div>
-        {health.isError && <Alert type="error" title={m.status_load_failed()} showIcon />}
-        <Table<ServiceHealth>
-          columns={columns}
-          dataSource={rows}
-          loading={health.isPending}
-          locale={{
-            emptyText: m.status_empty(),
-            expand: m.instances_show(),
-            collapse: m.instances_hide(),
-          }}
-          expandable={{ expandedRowRender: renderInstances }}
-          pagination={{ pageSize: 20, hideOnSinglePage: true, showSizeChanger: false }}
-          scroll={{ x: 470 }}
-          rowKey="fullName"
-        />
-      </div>
-    </Card>
+      </Card>
+    </section>
   );
 }

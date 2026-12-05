@@ -1,7 +1,9 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Link, Outlet } from "@tanstack/react-router";
 import { Card, theme } from "antd";
-import type { CSSProperties } from "react";
+import { useContext, type CSSProperties } from "react";
+import { primaryActionText } from "../lib/design-theme";
+import { ThemeModeContext } from "../lib/ui-state";
 import { AppHeader } from "../components/AppHeader";
 import { AppFooter } from "../components/AppFooter";
 import { installationOptions } from "../lib/installation";
@@ -15,6 +17,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootLayout() {
   const { token } = theme.useToken();
+  const mode = useContext(ThemeModeContext);
 
   return (
     <div
@@ -22,6 +25,13 @@ function RootLayout() {
       style={
         {
           "--app-link": token.colorLink,
+          "--app-accent": token.colorPrimary,
+          "--app-on-accent": primaryActionText(mode === "dark"),
+          "--app-text": token.colorText,
+          "--app-surface": token.colorBgContainer,
+          "--app-fill": token.colorFillQuaternary,
+          "--app-border": token.colorBorder,
+          colorScheme: mode,
           "--app-muted": token.colorTextSecondary,
           "--app-rule": token.colorBorderSecondary,
           background: token.colorBgLayout,

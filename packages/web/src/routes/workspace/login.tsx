@@ -1,6 +1,6 @@
 import { employeeLoginRequestSchema, type EmployeeLoginRequest } from "@iskra/shared";
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { Alert, Button, Card, Form, Input } from "antd";
+import { Alert, Button, Form, Input } from "antd";
 import { useState } from "react";
 import { z } from "zod";
 import { workspacePathSchema } from "../../features/workspace/sections";
@@ -60,12 +60,13 @@ function LoginPage() {
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 py-10 sm:px-6 sm:py-16">
-      <Card title={<h1 className="m-0">{m.workspace_sign_in_title()}</h1>}>
+    <main className="auth-page px-4 py-10 sm:py-16">
+      <h1 className="auth-title">{m.workspace_sign_in_title()}</h1>
+      <div className="auth-panel">
         <Form<EmployeeLoginRequest>
           form={form}
           layout="vertical"
-          size="middle"
+          size="large"
           disabled={pending}
           onFinish={(values) => void submit(values)}
         >
@@ -90,7 +91,7 @@ function LoginPage() {
             </Button>
           </div>
         </Form>
-      </Card>
+      </div>
     </main>
   );
 }

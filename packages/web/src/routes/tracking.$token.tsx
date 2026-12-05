@@ -11,7 +11,7 @@ import { m } from "../paraglide/messages.js";
 export const Route = createFileRoute("/tracking/$token")({
   head: () => ({ meta: [{ title: m.tracking_page_title() }] }),
   component: () => (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="tracking-page mx-auto box-border w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
       <TrackingPage />
     </main>
   ),
@@ -48,7 +48,7 @@ function TrackingPage() {
   }
 
   return (
-    <section className="flex max-w-2xl flex-col gap-5">
+    <section className="form-panel mx-auto flex max-w-2xl flex-col gap-5">
       <TrackingDetails order={tracking.data} />
       {back}
     </section>

@@ -1,5 +1,5 @@
 import type { OrderStatus, TrackingOrder } from "@iskra/shared";
-import { Typography } from "antd";
+import { Tag, theme, Typography } from "antd";
 import { m } from "../../../paraglide/messages.js";
 import { getLocale } from "../../../paraglide/runtime.js";
 import { formatPrice } from "../format";
@@ -23,20 +23,39 @@ export function TrackingDetails({
   order: TrackingOrder;
   titleLevel?: 1 | 2;
 }) {
+  const { token } = theme.useToken();
   return (
     <>
-      <Typography.Title className="wrap-anywhere" level={titleLevel} style={{ margin: 0 }}>
+      <Typography.Title
+        className="wrap-anywhere"
+        level={titleLevel}
+        style={{ margin: 0, fontSize: token.fontSizeHeading4 }}
+      >
         {m.order_number({ number: order.number })}
       </Typography.Title>
-      <Typography.Title level={titleLevel === 1 ? 2 : 3} style={{ margin: 0 }}>
+      <Tag
+        className="justify-self-start self-start"
+        color={
+          order.status === "CANCELLED"
+            ? "error"
+            : order.status === "READY" || order.status === "COMPLETED"
+              ? "success"
+              : order.status === "NEW"
+                ? "default"
+                : "processing"
+        }
+      >
         {statusLabel(order.status)}
-      </Typography.Title>
+      </Tag>
       {order.inventoryUnchecked && <Typography.Text>{m.ops_inventory_unchecked()}</Typography.Text>}
-      <ul className="m-0 list-none divide-y p-0">
+      <ul className="m-0 list-none p-0">
         {order.items.map((item, index) => (
-          <li key={`${item.name}-${index}`} className="flex justify-between gap-4 py-3">
+          <li
+            key={`${item.name}-${index}`}
+            className="tracking-line flex justify-between gap-4 py-3 wrap-anywhere"
+          >
             <span>{m.tracking_item({ name: item.name, quantity: String(item.quantity) })}</span>
-            <span>{formatPrice(item.lineTotalMinor)}</span>
+            <span className="shrink-0 tabular-nums">{formatPrice(item.lineTotalMinor)}</span>
           </li>
         ))}
       </ul>

@@ -1,7 +1,8 @@
 import { maxProductImageBytes, maxProductImages, type Product } from "@iskra/shared";
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Modal, Popconfirm, Tag } from "antd";
-import { useState, type ChangeEvent } from "react";
+import { Alert, Button, Modal, Popconfirm, Tag, Typography } from "antd";
+import { UploadOutlined } from "@ant-design/icons";
+import { useRef, useState, type ChangeEvent } from "react";
 import { m } from "../../../paraglide/messages.js";
 import { ProductPhoto } from "../../store/components/product-photo";
 import { useWorkspaceCredentials } from "../queries";
@@ -9,6 +10,7 @@ import { useCatalogWrite, workspaceImageOptions } from "./queries";
 
 export function ProductImages({ product, close }: { product: Product; close: () => void }) {
   const write = useCatalogWrite();
+  const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [invalidFile, setInvalidFile] = useState(false);
   const busy = uploading || write.isPending;
@@ -64,6 +66,7 @@ export function ProductImages({ product, close }: { product: Product; close: () 
   return (
     <Modal
       open
+      width={620}
       title={m.catalog_gallery()}
       footer={
         <Button disabled={busy} onClick={close}>
@@ -76,20 +79,35 @@ export function ProductImages({ product, close }: { product: Product; close: () 
       onCancel={close}
     >
       <div className="flex flex-col gap-3">
-        <label className="flex flex-col items-start gap-1">
-          <span>{m.catalog_upload_photos()}</span>
+        <div className="flex flex-col gap-2">
           <input
+            ref={fileInput}
             type="file"
             accept="image/jpeg,image/png,image/webp"
             multiple
+            hidden
             disabled={busy || imageIds.length >= maxProductImages}
             onChange={(event) => void upload(event)}
           />
-        </label>
-        <span>{m.catalog_photo_limits()}</span>
+          <Button
+            icon={<UploadOutlined />}
+            type="primary"
+            size="middle"
+            className="self-start"
+            loading={uploading}
+            disabled={busy || imageIds.length >= maxProductImages}
+            onClick={() => fileInput.current?.click()}
+          >
+            {m.catalog_upload_photos()}
+          </Button>
+          <Typography.Text type="secondary">{m.catalog_photo_limits()}</Typography.Text>
+        </div>
         {invalidFile && <Alert type="error" title={m.catalog_invalid_upload()} />}
         {imageIds.map((imageId, index) => (
-          <div className="grid grid-cols-[7rem_1fr] items-start gap-3" key={imageId}>
+          <div
+            className="gallery-admin-row grid grid-cols-[minmax(80px,7rem)_minmax(0,1fr)] items-start gap-3"
+            key={imageId}
+          >
             <WorkspacePhoto productId={id} imageId={imageId} name={product.name} />
             <div className="flex flex-wrap items-center gap-2">
               <Button size="small" disabled={busy || index === 0} onClick={() => move(index, -1)}>
@@ -103,7 +121,7 @@ export function ProductImages({ product, close }: { product: Product; close: () 
                 {m.catalog_move_down()}
               </Button>
               {coverImageId === imageId ? (
-                <Tag color="blue">{m.catalog_cover()}</Tag>
+                <Tag>{m.catalog_cover()}</Tag>
               ) : (
                 <Button size="small" disabled={busy} onClick={() => save(imageIds, imageId)}>
                   {m.catalog_set_cover()}

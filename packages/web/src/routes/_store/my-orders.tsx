@@ -19,7 +19,9 @@ function MyOrders() {
   const session = useStoreSession();
   return (
     <section className="flex max-w-2xl flex-col gap-5">
-      <Typography.Title style={{ margin: 0 }}>{m.customer_orders_title()}</Typography.Title>
+      <Typography.Title className="app-page-title" style={{ margin: 0 }}>
+        {m.customer_orders_title()}
+      </Typography.Title>
       <TelegramSessionStatus />
       {session.kind === "guest" && (
         <Link to="/account/login" search={{ next: "/my-orders" }}>
@@ -117,7 +119,12 @@ function ClaimOrder({ credentials }: { credentials: CustomerAuthResponse }) {
         title={m.customer_claim_order()}
         footer={null}
       >
-        <Form layout="vertical" disabled={claim.isPending} onFinish={(value) => void submit(value)}>
+        <Form
+          layout="vertical"
+          size="middle"
+          disabled={claim.isPending}
+          onFinish={(value) => void submit(value)}
+        >
           <Form.Item name="link" label={m.customer_claim_link()}>
             <Input maxLength={1024} />
           </Form.Item>

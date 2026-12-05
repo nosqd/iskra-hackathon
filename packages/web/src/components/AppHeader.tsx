@@ -5,6 +5,7 @@ import { Button, Dropdown, theme } from "antd";
 import { useState } from "react";
 import { clearCustomerAccount } from "../features/store/account/requests";
 import { useAccountSession } from "../features/store/account/session";
+import { useCart } from "../features/store/cart";
 import { isTelegramLaunch } from "../features/store/telegram";
 import {
   getAllowedSections,
@@ -18,6 +19,9 @@ import { m } from "../paraglide/messages.js";
 
 export function AppHeader() {
   const { token } = theme.useToken();
+  const cartCount = useCart((state) =>
+    Object.values(state.items).reduce((sum, quantity) => sum + quantity, 0),
+  );
   const { href, pathname } = useRouterState({ select: (state) => state.location });
   const workspacePath = useRouterState({ select: ({ matches }) => getWorkspacePath(matches) });
   const credentials = useEmployeeCredentials();
@@ -42,13 +46,13 @@ export function AppHeader() {
         borderBottom: `1px solid ${token.colorBorderSecondary}`,
       }}
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
+      <div className="mx-auto box-border max-w-7xl px-4 sm:px-6">
         <div className="flex min-h-16 items-center justify-between gap-3">
           <Link
             to={home}
             preload={false}
-            className="min-w-0 truncate text-lg font-semibold no-underline"
-            style={{ color: token.colorText }}
+            className="app-wordmark"
+            title={installation?.name ?? m.app_title()}
           >
             {installation?.name ?? m.app_title()}
           </Link>
@@ -58,9 +62,11 @@ export function AppHeader() {
                 to="/cart"
                 title={m.cart_title()}
                 aria-label={m.cart_title()}
-                className="app-icon-link"
+                className="app-header-action"
               >
-                <ShoppingCartOutlined />
+                <ShoppingCartOutlined aria-hidden="true" />
+                <span className="hidden sm:inline">{m.cart_title()}</span>
+                {cartCount > 0 && <span className="app-cart-count">{cartCount}</span>}
               </Link>
             )}
             {!installation?.setupRequired && (
@@ -149,11 +155,13 @@ function AccountMenu({
     state: (previous: HistoryState) => ({ ...previous, loginReturnTo: href }),
   } as const;
   if (!account && !workspaceAccess && !telegram) {
+    if (pathname === "/account/login" || pathname === "/workspace/login") return null;
     return (
       <Button
-        type="text"
+        className="app-account-action app-sign-in-action"
+        type="default"
         size="large"
-        aria-label={m.account_menu()}
+        aria-label={m.account_sign_in()}
         icon={icon}
         onClick={() => {
           if (storefront && !pathname.startsWith("/workspace")) {
@@ -167,7 +175,9 @@ function AccountMenu({
             });
           }
         }}
-      />
+      >
+        <span className="hidden sm:inline">{m.account_sign_in()}</span>
+      </Button>
     );
   }
 
@@ -211,7 +221,8 @@ function AccountMenu({
       }}
     >
       <Button
-        type="text"
+        className="app-account-action"
+        type="default"
         size="large"
         aria-label={m.account_menu()}
         aria-haspopup="menu"

@@ -1,6 +1,7 @@
-import { productTypeSchema, type ProductType } from "@iskra/shared";
+import { productTypeSchema } from "@iskra/shared";
 import { createFileRoute } from "@tanstack/react-router";
-import { Button, Input, Select, Typography } from "antd";
+import { SearchOutlined } from "@ant-design/icons";
+import { Button, Input, Radio, Typography } from "antd";
 import { z } from "zod";
 import { CatalogGrid } from "../../features/store/components/catalog-grid";
 import { catalogOptions } from "../../features/store/queries/catalog";
@@ -25,15 +26,17 @@ function CatalogPage() {
   const navigate = Route.useNavigate();
 
   return (
-    <section aria-labelledby="catalog-title" className="flex flex-col gap-5">
-      <Typography.Title id="catalog-title" style={{ margin: 0 }}>
+    <section aria-labelledby="catalog-title" className="flex flex-col gap-6">
+      <Typography.Title id="catalog-title" className="app-page-title" style={{ margin: 0 }}>
         {m.catalog_title()}
       </Typography.Title>
-      <div className="flex flex-wrap gap-3">
+      <div className="catalog-toolbar">
         <Input
           aria-label={m.catalog_search()}
           placeholder={m.catalog_search()}
-          className="w-full sm:w-64"
+          prefix={<SearchOutlined />}
+          allowClear
+          className="min-w-0 sm:max-w-sm"
           size="medium"
           value={q ?? ""}
           onChange={({ target: { value } }) =>
@@ -44,14 +47,17 @@ function CatalogPage() {
             })
           }
         />
-        <Select<ProductType | "">
+        <Radio.Group
           aria-label={m.catalog_type_filter()}
-          className="w-40"
-          size="medium"
+          className="catalog-type-filter"
+          optionType="button"
           value={type ?? ""}
-          onChange={(value) =>
+          onChange={({ target: { value } }) =>
             void navigate({
-              search: (previous) => ({ ...previous, type: value || undefined }),
+              search: (previous) => ({
+                ...previous,
+                type: productTypeSchema.safeParse(value).data,
+              }),
               resetScroll: false,
             })
           }
@@ -61,15 +67,21 @@ function CatalogPage() {
             { label: m.catalog_service(), value: "SERVICE" },
           ]}
         />
-        <Button
-          disabled={!q && !type}
-          size="medium"
-          onClick={() => void navigate({ search: {}, resetScroll: false })}
-        >
-          {m.catalog_reset_filters()}
-        </Button>
+        {(q || type) && (
+          <Button
+            type="link"
+            size="medium"
+            onClick={() => void navigate({ search: {}, resetScroll: false })}
+          >
+            {m.catalog_reset_filters()}
+          </Button>
+        )}
       </div>
-      <CatalogGrid searchTerm={q} productType={type} />
+      <CatalogGrid
+        searchTerm={q}
+        productType={type}
+        onReset={() => void navigate({ search: {}, resetScroll: false })}
+      />
     </section>
   );
 }

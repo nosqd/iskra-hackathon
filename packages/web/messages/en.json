@@ -342,5 +342,14 @@
   "order_version_conflict": "This order has changed. Open the latest version before trying again.",
   "order_due_edit_hint": "Choose Edit terms, enter the agreed due date, and confirm the order again.",
   "order_copy_number": "Copy order number",
-  "order_date_format": "DD.MM.YYYY HH:MM"
+  "order_date_format": "DD.MM.YYYY HH:MM",
+  "store_result_count": "Results: {count}",
+  "store_contacts": "Contact details",
+  "store_order_summary": "Your order",
+  "store_cart_summary": "Order total",
+  "store_added": "Added to cart",
+  "auth_login_tab": "Sign in",
+  "form_order_items": "Order items",
+  "form_schedule": "Dates",
+  "form_contact": "Contact details"
 }

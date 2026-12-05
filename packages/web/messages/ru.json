@@ -342,5 +342,14 @@
   "order_version_conflict": "Заказ изменился. Откройте актуальные данные перед повтором.",
   "order_due_edit_hint": "Откройте «Изменить условия» и заполните «Согласованный срок», затем подтвердите заказ.",
   "order_copy_number": "Скопировать номер заказа",
-  "order_date_format": "ДД.ММ.ГГГГ ЧЧ:ММ"
+  "order_date_format": "ДД.ММ.ГГГГ ЧЧ:ММ",
+  "store_result_count": "Найдено: {count}",
+  "store_contacts": "Контактные данные",
+  "store_order_summary": "Ваш заказ",
+  "store_cart_summary": "Сумма заказа",
+  "store_added": "Добавлено в корзину",
+  "auth_login_tab": "Вход",
+  "form_order_items": "Позиции заказа",
+  "form_schedule": "Сроки",
+  "form_contact": "Контактные данные"
 }

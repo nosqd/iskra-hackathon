@@ -1,17 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useRouteContext } from "@tanstack/react-router";
-import {
-  Alert,
-  Button,
-  Card,
-  Empty,
-  Progress,
-  Skeleton,
-  Statistic,
-  Table,
-  theme,
-  Tooltip,
-} from "antd";
+import { Alert, Button, Card, Empty, Progress, Skeleton, Table, theme, Tooltip } from "antd";
 import { sourceLabels } from "../labels";
 import { getLocale } from "../../../paraglide/runtime.js";
 import { m } from "../../../paraglide/messages.js";
@@ -26,6 +15,7 @@ const metrics = [
 ] as const;
 
 export function Overview() {
+  const { token } = theme.useToken();
   const credentials = useWorkspaceCredentials();
   const { modules } = useRouteContext({ from: "/workspace/_protected" });
   const production = modules.includes("production");
@@ -54,7 +44,7 @@ export function Overview() {
 
   const total = data.bySource.reduce((sum, item) => sum + item.count, 0);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       {overview.isRefetchError && (
         <Alert
           type="warning"
@@ -66,34 +56,45 @@ export function Overview() {
           }
         />
       )}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="overview-metrics">
         {metrics.map(([key, title]) => (
-          <Card key={key} size="small">
-            <Statistic title={title()} value={data[key]} />
-          </Card>
+          <div key={key} className="overview-metric">
+            <span>{title()}</span>
+            <strong>{data[key].toLocaleString(getLocale())}</strong>
+          </div>
         ))}
       </div>
-      <Card size="small" title={m.orders_by_source()}>
-        {total ? (
-          <ul className="m-0 list-none p-0">
-            {data.bySource.map(({ source, count }) => (
-              <li key={source}>
-                <Link to="/workspace/orders" search={{ source }}>
-                  {m.orders_source_count({ source: sourceLabels[source](), count: String(count) })}
-                </Link>
-                <Progress
-                  percent={Math.round((100 * count) / total)}
-                  showInfo={false}
-                  aria-label={sourceLabels[source]()}
-                />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <Empty description={m.orders_no_data()} />
-        )}
-      </Card>
-      <DailyOrders orders={data.dailyOrders} />
+      <div className="overview-charts">
+        <Card title={m.orders_by_source()}>
+          {total ? (
+            <ul className="m-0 grid list-none gap-4 p-0">
+              {data.bySource.map(({ source, count }) => (
+                <li key={source}>
+                  <Link
+                    className="mb-2 block font-medium"
+                    to="/workspace/orders"
+                    search={{ source }}
+                  >
+                    {m.orders_source_count({
+                      source: sourceLabels[source](),
+                      count: String(count),
+                    })}
+                  </Link>
+                  <Progress
+                    percent={Math.round((100 * count) / total)}
+                    strokeColor={token.colorPrimary}
+                    showInfo={false}
+                    aria-label={sourceLabels[source]()}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty description={m.orders_no_data()} />
+          )}
+        </Card>
+        <DailyOrders orders={data.dailyOrders} />
+      </div>
       {production && (
         <section>
           <h2 className="mt-0">{m.ops_active_shortages()}</h2>
@@ -143,12 +144,15 @@ function DailyOrders({ orders }: { orders: { day: string; count: number }[] }) {
     timeZone: "UTC",
   });
   return (
-    <Card size="small" title={m.orders_daily()}>
+    <Card title={m.orders_daily()}>
       {!first || !last || max === 0 ? (
         <Empty description={m.orders_no_data()} />
       ) : (
         <>
-          <ul className="m-0 flex h-28 list-none items-end gap-1 p-0" aria-label={m.orders_daily()}>
+          <ul
+            className="overview-chart-bars m-0 flex h-36 list-none items-end gap-1 p-0"
+            aria-label={m.orders_daily()}
+          >
             {orders.map(({ day, count }) => {
               const label = m.orders_source_count({
                 source: date.format(new Date(day)),
@@ -160,8 +164,9 @@ function DailyOrders({ orders }: { orders: { day: string; count: number }[] }) {
                     aria-label={label}
                     className="flex-1"
                     style={{
-                      background: token.colorPrimary,
-                      height: `max(2px, ${(100 * count) / max}%)`,
+                      background: count > 0 ? token.colorPrimary : "transparent",
+                      height: count > 0 ? `max(2px, ${(100 * count) / max}%)` : "2px",
+                      borderRadius: "3px 3px 0 0",
                     }}
                   />
                 </Tooltip>

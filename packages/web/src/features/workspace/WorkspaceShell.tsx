@@ -47,11 +47,11 @@ export function WorkspaceShell({
               </Link>
             ))}
         </nav>
-        <Button type="text" onClick={onSignOut}>
+        <Button type="text" size="middle" onClick={onSignOut}>
           {m.workspace_sign_out()}
         </Button>
       </div>
-      <main className="min-w-0 flex-1 py-6">{children}</main>
+      <main className="workspace-content min-w-0 flex-1 py-7">{children}</main>
     </div>
   );
 }

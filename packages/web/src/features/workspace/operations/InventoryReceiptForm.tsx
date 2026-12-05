@@ -71,6 +71,7 @@ export function InventoryReceiptForm({
     <Form
       form={form}
       layout="vertical"
+      size="middle"
       disabled={mutation.isPending}
       scrollToFirstError={{ focus: true }}
       onFinish={(value) => void submit(value)}
@@ -93,10 +94,10 @@ export function InventoryReceiptForm({
         label={m.ops_quantity()}
         rules={[{ required: true, type: "integer", min: 1, message: m.order_quantity_invalid() }]}
       >
-        <InputNumber min={1} max={Number.MAX_SAFE_INTEGER} className="w-full" />
+        <InputNumber min={1} max={Number.MAX_SAFE_INTEGER} style={{ width: "100%" }} />
       </Form.Item>
       {error && <Alert className="mb-4" showIcon type="error" title={error} />}
-      <Button type="primary" htmlType="submit" loading={mutation.isPending}>
+      <Button type="primary" htmlType="submit" loading={mutation.isPending} block>
         {m.inventory_receive()}
       </Button>
     </Form>

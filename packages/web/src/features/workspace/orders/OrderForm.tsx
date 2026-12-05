@@ -82,7 +82,7 @@ function LineFields({ products }: { products: CatalogListResponse }) {
                   min={1}
                   max={Number.MAX_SAFE_INTEGER}
                   precision={0}
-                  className="w-full"
+                  style={{ width: "100%" }}
                 />
               </Form.Item>
               <Button
@@ -221,37 +221,48 @@ export function OrderForm({ order, close }: { order?: Order; close: () => void }
       form={form}
       scrollToFirstError={{ focus: true }}
       layout="vertical"
+      size="middle"
       noValidate
       initialValues={initialValues}
       disabled={write.isPending}
       onFinish={submit}
     >
-      <Form.Item
-        name="name"
-        label={m.ops_customer()}
-        rules={[{ required: true, message: m.order_name_invalid() }]}
-      >
-        <Input maxLength={200} />
-      </Form.Item>
-      <Form.Item name="phone" label={m.ops_phone()} extra={m.order_contact_hint()}>
-        <Input type="tel" maxLength={40} />
-      </Form.Item>
-      <Form.Item name="email" label={m.ops_email()}>
-        <Input type="email" maxLength={254} />
-      </Form.Item>
-      <OrderDueField name="desiredDueAt" label={m.ops_desired_due()} />
-      {order && <OrderDueField name="confirmedDueAt" label={m.ops_agreed_due()} />}
-      <p className="mt-0">{m.ops_items()}</p>
-      {catalog.isError ? (
-        <Alert
-          type="error"
-          title={m.request_failed()}
-          action={<Button onClick={() => void catalog.refetch()}>{m.workspace_retry()}</Button>}
-        />
-      ) : (
-        <LineFields products={catalog.data ?? []} />
-      )}
-      <div className="mt-4">
+      <section className="form-section">
+        <h3 className="form-section-title">{m.form_contact()}</h3>
+        <Form.Item
+          name="name"
+          label={m.ops_customer()}
+          rules={[{ required: true, message: m.order_name_invalid() }]}
+        >
+          <Input maxLength={200} />
+        </Form.Item>
+        <div className="grid grid-cols-1 gap-x-3 sm:grid-cols-2">
+          <Form.Item name="phone" label={m.ops_phone()} extra={m.order_contact_hint()}>
+            <Input type="tel" maxLength={40} />
+          </Form.Item>
+          <Form.Item name="email" label={m.ops_email()}>
+            <Input type="email" maxLength={254} />
+          </Form.Item>
+        </div>
+      </section>
+      <section className="form-section">
+        <h3 className="form-section-title">{m.form_schedule()}</h3>
+        <OrderDueField name="desiredDueAt" label={m.ops_desired_due()} />
+        {order && <OrderDueField name="confirmedDueAt" label={m.ops_agreed_due()} />}
+      </section>
+      <section className="form-section">
+        <h3 className="form-section-title">{m.form_order_items()}</h3>
+        {catalog.isError ? (
+          <Alert
+            type="error"
+            title={m.request_failed()}
+            action={<Button onClick={() => void catalog.refetch()}>{m.workspace_retry()}</Button>}
+          />
+        ) : (
+          <LineFields products={catalog.data ?? []} />
+        )}
+      </section>
+      <div className="mt-5">
         {errors.map((error) => (
           <Alert key={error} className="mb-3" showIcon type="error" title={error} />
         ))}
